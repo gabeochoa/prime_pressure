@@ -8,7 +8,9 @@ ifeq ($(UNAME_S),Darwin)
     RAYLIB_FLAGS := $(shell pkg-config --cflags raylib)
     RAYLIB_LIB := $(shell pkg-config --libs raylib)
     MACOS_FLAGS := -DBACKWARD
-    FRAMEWORKS := -framework CoreFoundation
+    # OpenGL: afterhours' headless raylib backend (graphics::HeadlessGLMacOS,
+    # RaylibHeadless::capture_frame) references CGL/GL symbols.
+    FRAMEWORKS := -framework CoreFoundation -framework OpenGL
 else ifeq ($(OS),Windows_NT)
     CXX := g++
     EXT := .exe
@@ -76,9 +78,20 @@ ifeq ($(COVERAGE),1)
     endif
 endif
 
+# afterhours backend selection. Must be visible in EVERY TU before any
+# afterhours header is parsed: several prime TUs (render_*.cpp) include
+# afterhours headers without going through src/external.h first, and without
+# this afterhours falls back to its no-GPU My* types in those TUs while using
+# raylib types in others (an ODR violation the new backend drawing code turns
+# into hard errors). Siblings (broadcast_operator, kart-afterhours) also pass
+# this at the build level. Empty value matches the `#define` in
+# src/external.h so re-including that header stays warning-free.
+# NOTE: must be defined before CXXFLAGS since that uses immediate expansion.
+AH_DEFINES := -DAFTER_HOURS_USE_RAYLIB=
+
 # Combine all CXXFLAGS
 CXXFLAGS := $(CXXSTD) $(CXXFLAGS_BASE) $(CXXFLAGS_SUPPRESS) $(CXXFLAGS_TIME_TRACE) \
-    $(MACOS_FLAGS) $(COVERAGE_CXXFLAGS) $(RAYLIB_FLAGS)
+    $(MACOS_FLAGS) $(COVERAGE_CXXFLAGS) $(RAYLIB_FLAGS) $(AH_DEFINES)
 
 # Include directories
 INCLUDES := -Ivendor/

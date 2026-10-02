@@ -11,7 +11,7 @@
 #include "settings.h"
 #include <afterhours/src/plugins/color.h>
 #include <afterhours/src/plugins/files.h>
-#include <afterhours/src/plugins/ui/theme_defaults.h>
+#include <afterhours/src/plugins/ui/theme.h>
 
 using namespace afterhours;
 
@@ -62,7 +62,11 @@ Preload &Preload::make_singleton() {
   {
     input::add_singleton_components(sophie, get_mapping());
     window_manager::add_singleton_components(sophie, 200);
-    ui::add_singleton_components<InputAction>(sophie);
+    // Creates the root UI entity + UI singletons (UIContext, FontManager,
+    // TextMeasureCache, UIEntityMappingCache, DragGroupState, AutoLayoutRoot,
+    // fullscreen UIComponent). Replaces add_singleton_components, which was
+    // removed upstream in 128dbaa.
+    ui::init_ui_plugin<InputAction>();
 
     ui::imm::ThemeDefaults::get()
         .set_theme_color(ui::Theme::Usage::Primary, colors::UI_GREEN)
@@ -71,13 +75,6 @@ Preload &Preload::make_singleton() {
         .set_theme_color(ui::Theme::Usage::Background, colors::UI_BLACK)
         .set_theme_color(ui::Theme::Usage::Secondary, raylib::YELLOW)
         .set_theme_color(ui::Theme::Usage::Accent, raylib::GREEN);
-
-    sophie.addComponent<ui::AutoLayoutRoot>();
-    sophie.addComponent<ui::UIComponentDebug>("sophie");
-    sophie.addComponent<ui::UIComponent>(sophie.id)
-        .set_desired_width(afterhours::ui::screen_pct(1.f))
-        .set_desired_height(afterhours::ui::screen_pct(1.f))
-        .enable_font(afterhours::ui::UIComponent::DEFAULT_FONT, 75.f);
   }
   return *this;
 }

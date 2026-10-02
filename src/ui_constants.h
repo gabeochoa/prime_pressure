@@ -1,7 +1,6 @@
 #pragma once
 
 #include <afterhours/src/plugins/ui/theme.h>
-#include <afterhours/src/plugins/ui/theme_defaults.h>
 
 namespace ui_constants {
 

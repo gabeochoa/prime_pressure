@@ -85,10 +85,16 @@ static std::unordered_map<std::string, std::chrono::steady_clock::time_point>
 static std::mutex log_once_per_mutex;
 } // namespace
 
+// Named *_impl (rather than log_once_per) so it can coexist with afterhours'
+// own log_once_per() overload: several prime TUs include afterhours headers
+// before src/log.h, in which case afterhours' logging.h defines its own
+// overload set, and a same-named prime function would make calls ambiguous.
+// All prime call sites go through the log_once_per macro below, which now
+// forwards here, so behavior is unchanged.
 template <typename Level, typename... Args>
-inline void log_once_per(std::chrono::milliseconds interval, Level level,
-                         const char *file, int line, const char *format,
-                         Args &&...args) {
+inline void log_once_per_impl(std::chrono::milliseconds interval, Level level,
+                              const char *file, int line, const char *format,
+                              Args &&...args) {
   if (static_cast<int>(level) < static_cast<int>(AFTER_HOURS_LOG_LEVEL))
     return;
   // Create a unique key for this log message
