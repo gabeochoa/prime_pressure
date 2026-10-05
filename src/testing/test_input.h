@@ -19,8 +19,8 @@ void push_char(char c);
 void clear_queue();
 void reset_frame();
 
-bool is_key_pressed(int key);
-int get_char_pressed();
+// No is_key_pressed/get_char_pressed here: game_input (input_wrapper.h) is the
+// only input reader. A second wrapper that fell back to raylib made tests nondeterministic.
 
 extern bool key_consumed_this_frame;
 extern bool char_consumed_this_frame;
