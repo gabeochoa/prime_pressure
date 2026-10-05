@@ -161,3 +161,11 @@ Examples:
 - Document project context and maintain organized documentation
 - Follow established workflow patterns for consistent development
 
+
+## Correct rules (enforced, not advisory)
+| # | Rule | Enforced by |
+|---|---|---|
+| 1 | Only `game_input` (`input_wrapper.h`) reads pressed keys/chars; in test mode it never falls back to hardware. No second wrapper in `test_input` | `scripts/check_correct.py` |
+| 2 | No direct `raylib::IsKeyPressed/GetCharPressed` outside the wrapper, including `game.cpp` loops | `scripts/check_correct.py` |
+| 3 | Test runners propagate failure: build failure or any FAILED test exits nonzero | `scripts/run_all_tests.sh` + `scripts/check_correct.py` |
+Run: `python3 scripts/check_correct.py`
