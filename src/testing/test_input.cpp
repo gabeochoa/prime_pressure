@@ -1,5 +1,4 @@
 #include "test_input.h"
-#include "../rl.h"
 
 namespace test_input {
 std::queue<KeyPress> input_queue;

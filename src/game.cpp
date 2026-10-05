@@ -8,6 +8,7 @@
 
 #include "components.h"
 #include "input_mapping.h"
+#include "input_wrapper.h"
 #include "log.h"
 #include "preload.h"
 #include "render_backend.h"
@@ -190,10 +191,10 @@ void game() {
     }
 
     while (running && !raylib::WindowShouldClose()) {
-        if (raylib::IsKeyPressed(raylib::KEY_ESCAPE)) {
+        if (game_input::IsKeyPressed(raylib::KEY_ESCAPE)) {
             running = false;
         }
-        if (raylib::IsKeyPressed(raylib::KEY_F1)) {
+        if (game_input::IsKeyPressed(raylib::KEY_F1)) {
             DebugOverlay &debug_overlay = get_singleton_as<DebugOverlay>();
             debug_overlay.enabled = !debug_overlay.enabled;
         }
@@ -370,7 +371,7 @@ int run_test(const std::string &test_name, bool slow_mode) {
     test_system_ptr->set_test(test_name, std::move(test));
 
     while (running && !raylib::WindowShouldClose()) {
-        if (raylib::IsKeyPressed(raylib::KEY_ESCAPE)) {
+        if (game_input::IsKeyPressed(raylib::KEY_ESCAPE)) {
             running = false;
         }
         float dt = raylib::GetFrameTime();
