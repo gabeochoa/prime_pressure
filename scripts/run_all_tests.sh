@@ -2,7 +2,7 @@
 
 # Script to run all tests and capture results
 echo "Building project..."
-make
+make || { echo "BUILD FAILED"; exit 1; }
 
 echo "Running all tests..."
 
@@ -49,3 +49,4 @@ done
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 echo "Total: $((PASSED + FAILED)) tests"
+[ "$FAILED" -eq 0 ] || exit 1
