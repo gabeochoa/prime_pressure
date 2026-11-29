@@ -2,6 +2,9 @@
 
 #include <afterhours/src/plugins/animation.h>
 #include <afterhours/src/plugins/files.h>
+#include <afterhours/src/plugins/timer.h>
+#include <afterhours/src/plugins/toast.h>
+#include <afterhours/src/plugin.h>
 
 #include <chrono>
 #include <thread>
@@ -36,6 +39,18 @@
 #include "testing/test_macros.h"
 #include "testing/tests/all_tests.h"
 
+// Afterhours library plugins. Installed in both game() and run_test()
+// so tests exercise the exact plugin configuration the game runs with.
+// With no timers, motion tracks, or toasts pushed, all three are
+// no-ops; they exist so game code can use HasTimer, motion::Track,
+// and toast pushes without further wiring.
+void install_afterhours_plugins(afterhours::SystemManager &systems) {
+    afterhours::PluginContext(systems)
+        .use(afterhours::TimerPlugin{})
+        .use(afterhours::AnimationPlugin{})
+        .use(afterhours::ToastPlugin<InputAction>{});
+}
+
 bool running = true;
 raylib::RenderTexture2D mainRT;
 raylib::RenderTexture2D screenRT;
@@ -57,6 +72,7 @@ void game() {
         afterhours::window_manager::enforce_singletons(systems);
         afterhours::ui::enforce_singletons<InputAction>(systems);
         afterhours::input::enforce_singletons(systems);
+        install_afterhours_plugins(systems);
     }
 
     {
@@ -250,6 +266,7 @@ int run_test(const std::string &test_name, bool slow_mode) {
         afterhours::window_manager::enforce_singletons(systems);
         afterhours::ui::enforce_singletons<InputAction>(systems);
         afterhours::input::enforce_singletons(systems);
+        install_afterhours_plugins(systems);
     }
 
     {
