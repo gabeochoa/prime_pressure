@@ -76,7 +76,7 @@ TEST(test_ready_stamp_sequence) {
         240);
 
     co_await TestApp::wait_for_condition(
-        []() { return TestApp::are_all_items_received(); }, 300);
+        []() { return TestApp::are_all_items_received(); }, 1500);
 
     // Complete boxing workflow
     co_await TestApp::wait_for_condition(

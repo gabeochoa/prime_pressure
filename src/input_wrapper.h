@@ -25,7 +25,12 @@ inline bool IsKeyPressed(int key) {
     return raylib::IsKeyPressed(key);
 }
 
-inline bool IsKeyDown(int key) { return raylib::IsKeyDown(key); }
+inline bool IsKeyDown(int key) {
+    if (test_input::test_mode) {
+        return test_input::is_key_held(key);
+    }
+    return raylib::IsKeyDown(key);
+}
 
 inline int GetCharPressed() {
     if (test_input::test_mode) {

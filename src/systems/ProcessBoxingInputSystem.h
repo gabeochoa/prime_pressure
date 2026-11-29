@@ -35,7 +35,7 @@ struct ProcessBoxingInputSystem : afterhours::System<Order, OrderWorkflow> {
         // order, initialize it
         if (!boxing_progress.order_id.has_value() ||
             boxing_progress.order_id.value() != order_entity.id) {
-            start_boxing(boxing_progress, order_entity.id);
+            start_boxing(boxing_progress, order_entity.id, order);
         }
 
         // Check for key presses first to avoid unnecessary work
@@ -53,8 +53,9 @@ struct ProcessBoxingInputSystem : afterhours::System<Order, OrderWorkflow> {
         // Handle boxing input based on current state
 
         // Handle boxing actions using the internal helper which updates
-        // boxing_progress
-        handle_boxing_actions(boxing_progress, workflow, order_entity.id,
+        // boxing_progress. Pass the Order reference: re-querying it here
+        // aborts when start_boxing just left temp entities unmerged.
+        handle_boxing_actions(boxing_progress, workflow, order, order_entity.id,
                               f_pressed, p_pressed, t_pressed, s_pressed,
                               b_pressed);
 
@@ -131,26 +132,12 @@ struct ProcessBoxingInputSystem : afterhours::System<Order, OrderWorkflow> {
     }
 
     void start_boxing(BoxingProgress &boxing_progress,
-                      afterhours::EntityID order_id) const {
-        Order *order_ptr = nullptr;
-        for (afterhours::Entity &entity :
-             afterhours::EntityQuery()
-                 .whereID(order_id)
-                 .whereHasComponent<Order>()
-                 .whereLambda([](const afterhours::Entity &entity) {
-                     const Order &o = entity.get<Order>();
-                     return all_items_ready(o) && !o.is_shipped();
-                 })
-                 .gen()) {
-            order_ptr = &entity.get<Order>();
-            break;
-        }
-
-        if (!order_ptr) {
+                      afterhours::EntityID order_id, Order &order) const {
+        if (!all_items_ready(order) || order.is_shipped()) {
             return;
         }
 
-        std::vector<ItemType> items_to_create = order_ptr->ready_items;
+        std::vector<ItemType> items_to_create = order.ready_items;
 
         cleanup_boxing_items(boxing_progress);
         create_boxing_items(boxing_progress, items_to_create);
@@ -195,7 +182,7 @@ struct ProcessBoxingInputSystem : afterhours::System<Order, OrderWorkflow> {
     }
 
     void handle_boxing_actions(BoxingProgress &boxing_progress,
-                               OrderWorkflow &workflow,
+                               OrderWorkflow &workflow, Order &order,
                                afterhours::EntityID order_id, bool f_pressed,
                                bool p_pressed, bool t_pressed, bool s_pressed,
                                bool b_pressed) const {
@@ -208,10 +195,7 @@ struct ProcessBoxingInputSystem : afterhours::System<Order, OrderWorkflow> {
             return;  // No boxing input this frame
         }
 
-        for (Order &order : afterhours::EntityQuery()
-                                .whereID(boxing_progress.order_id.value())
-                                .whereHasComponent<Order>()
-                                .gen_as<Order>()) {
+        {
             switch (boxing_progress.state) {
                 case BoxingState::None:
                     // No boxing in progress, nothing to do
@@ -255,7 +239,6 @@ struct ProcessBoxingInputSystem : afterhours::System<Order, OrderWorkflow> {
                              static_cast<int>(boxing_progress.state));
                     break;
             }
-            break;  // Exit after processing one order
         }
     }
 };

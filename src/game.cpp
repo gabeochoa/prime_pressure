@@ -191,7 +191,13 @@ void game() {
     }
 
     while (running && !raylib::WindowShouldClose()) {
-        if (game_input::IsKeyPressed(raylib::KEY_ESCAPE)) {
+        // ESC quits only when no order is selected. Checking selection
+        // first matters: in test mode IsKeyPressed consumes the queued
+        // press, so an unconditional check here would steal the ESC that
+        // ProcessOrderSelectionSystem uses to deselect.
+        if (!get_singleton_as<SelectedOrder>()
+                 .order_id.order_id.has_value() &&
+            game_input::IsKeyPressed(raylib::KEY_ESCAPE)) {
             running = false;
         }
         if (game_input::IsKeyPressed(raylib::KEY_F1)) {
@@ -324,6 +330,12 @@ int run_test(const std::string &test_name, bool slow_mode) {
         systems.register_update_system(
             std::make_unique<ProcessBoxingInputSystem>());
         systems.register_update_system(
+            std::make_unique<ManageOrderMicrostateTagsSystem>());
+        systems.register_update_system(
+            std::make_unique<ManageOrderMacrostateTagsSystem>());
+        systems.register_update_system(
+            std::make_unique<ValidateOrderStateTagsSystem>());
+        systems.register_update_system(
             std::make_unique<UpdateOrderWorkflowSystem>());
         systems.register_update_system(
             std::make_unique<UpdateShippingAnimationSystem>());
@@ -371,8 +383,14 @@ int run_test(const std::string &test_name, bool slow_mode) {
     test_system_ptr->set_test(test_name, std::move(test));
 
     while (running && !raylib::WindowShouldClose()) {
-        if (game_input::IsKeyPressed(raylib::KEY_ESCAPE)) {
+        if (!get_singleton_as<SelectedOrder>()
+                 .order_id.order_id.has_value() &&
+            game_input::IsKeyPressed(raylib::KEY_ESCAPE)) {
             running = false;
+        }
+        if (game_input::IsKeyPressed(raylib::KEY_F1)) {
+            DebugOverlay &debug_overlay = get_singleton_as<DebugOverlay>();
+            debug_overlay.enabled = !debug_overlay.enabled;
         }
         float dt = raylib::GetFrameTime();
         systems.run(dt);

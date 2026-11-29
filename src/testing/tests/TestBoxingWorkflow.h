@@ -83,12 +83,14 @@ TEST(test_boxing_workflow) {
         240);
 
     // Wait for order to reach ReadyToBox_Staged (after all items are received)
+    // Conveyor travel is real-time (~5s at CONVEYOR_SPEED) while frames
+    // run ~10ms here, so this needs well over 300 frames.
     co_await TestApp::wait_for_condition(
         []() {
             return TestApp::is_selected_order_in_state(
                 OrderState::ReadyToBox_Staged);
         },
-        300);
+        1500);
 
     // Should now be in boxing state - start with FoldBox
     co_await TestApp::wait_for_condition(

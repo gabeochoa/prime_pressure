@@ -1,7 +1,17 @@
 #pragma once
 
+#include "TestBoxingGuards.h"
 #include "TestBoxingWorkflow.h"
 #include "TestCompleteOrder.h"
+#include "TestConveyorReceiving.h"
+#include "TestDebugOverlay.h"
+#include "TestDuplicateItems.h"
+#include "TestOrderCleanup.h"
+#include "TestOrderGeneration.h"
 #include "TestOrderSelection.h"
+#include "TestOrderTabbing.h"
 #include "TestReadyStamp.h"
+#include "TestReadyStampGuards.h"
+#include "TestStateMachineTags.h"
+#include "TestTypingErrors.h"
 #include "TestTypingItems.h"

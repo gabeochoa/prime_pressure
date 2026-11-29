@@ -4,6 +4,7 @@ namespace test_input {
 std::queue<KeyPress> input_queue;
 bool test_mode = false;
 bool slow_test_mode = false;
+std::set<int> held_keys;
 
 void push_key(int key) {
   KeyPress press;
@@ -25,6 +26,14 @@ void clear_queue() {
     input_queue.pop();
   }
 }
+
+void hold_key(int key) { held_keys.insert(key); }
+
+void release_key(int key) { held_keys.erase(key); }
+
+bool is_key_held(int key) { return held_keys.count(key) != 0; }
+
+void clear_held_keys() { held_keys.clear(); }
 
 bool key_consumed_this_frame = false;
 bool char_consumed_this_frame = false;

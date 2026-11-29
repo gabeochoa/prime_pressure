@@ -147,6 +147,9 @@ struct TestApp {
 
     static void simulate_key(int key) { test_input::push_key(key); }
 
+    static void simulate_key_down(int key) { test_input::hold_key(key); }
+    static void simulate_key_up(int key) { test_input::release_key(key); }
+
     static void simulate_char(char c) { test_input::push_char(c); }
 
     static void simulate_typing(const std::string &text) {
@@ -387,14 +390,13 @@ struct TestApp {
             .gen_count();
     }
 
+    // Create a fully-formed order in the first free slot, mirroring
+    // GenerateOrdersSystem: workflow + count components are required by
+    // the update systems, so an Order+OrderSlot alone never progresses.
     static afterhours::EntityID force_create_order(
         const std::vector<ItemType> &items) {
-        afterhours::Entity &order_entity =
-            afterhours::EntityHelper::createEntity();
-        Order &order = order_entity.addComponent<Order>();
-        order.items = items;
-
-        // Find the first available slot
+        // Query the free slot BEFORE creating the entity: a query while
+        // a temp entity is unmerged aborts in EntityQuery.
         int slot_index = 0;
         std::set<int> used_slots;
         for (const OrderSlot &slot : afterhours::EntityQuery()
@@ -409,10 +411,179 @@ struct TestApp {
             slot_index++;
         }
 
+        afterhours::Entity &order_entity =
+            afterhours::EntityHelper::createEntity();
+        Order &order = order_entity.addComponent<Order>();
+        order.items = items;
+
         OrderSlot &slot = order_entity.addComponent<OrderSlot>();
         slot.index = slot_index;
 
+        OrderWorkflow &workflow =
+            order_entity.addComponent<OrderWorkflow>();
+        workflow.state = OrderState::Incoming_Arrived;
+        workflow.time_in_state = 0.0f;
+
+        OrderRequiredCounts &required_counts =
+            order_entity.addComponent<OrderRequiredCounts>();
+        required_counts.counts = count_items(items);
+        order_entity.addComponent<OrderRequestedCounts>();
+        order_entity.addComponent<OrderReceivedCounts>();
+        order_entity.addComponent<OrderBoxedCounts>();
         return order_entity.id;
+    }
+
+    static int get_slot_index_for_order(afterhours::EntityID order_id) {
+        for (const afterhours::Entity &entity :
+             afterhours::EntityQuery()
+                 .whereID(order_id)
+                 .whereHasComponent<OrderSlot>()
+                 .gen()) {
+            return entity.get<OrderSlot>().index;
+        }
+        return -1;
+    }
+
+    static std::vector<afterhours::EntityID> get_all_order_ids() {
+        std::vector<afterhours::EntityID> ids;
+        for (const afterhours::Entity &entity :
+             afterhours::EntityQuery()
+                 .whereHasComponent<Order>()
+                 .gen()) {
+            ids.push_back(entity.id);
+        }
+        return ids;
+    }
+
+    static std::vector<ItemType> get_order_items_for_order(
+        afterhours::EntityID order_id) {
+        for (const afterhours::Entity &entity :
+             afterhours::EntityQuery()
+                 .whereID(order_id)
+                 .whereHasComponent<Order>()
+                 .gen()) {
+            return entity.get<Order>().items;
+        }
+        return {};
+    }
+
+    static bool order_exists(afterhours::EntityID order_id) {
+        return afterhours::EntityQuery()
+            .whereID(order_id)
+            .whereHasComponent<Order>()
+            .has_values();
+    }
+
+    static OrderState get_order_state(afterhours::EntityID order_id) {
+        for (const afterhours::Entity &entity :
+             afterhours::EntityQuery()
+                 .whereID(order_id)
+                 .whereHasComponent<OrderWorkflow>()
+                 .gen()) {
+            return entity.get<OrderWorkflow>().state;
+        }
+        return OrderState::Incoming_Arrived;
+    }
+
+    static size_t count_conveyor_items_for_order(
+        afterhours::EntityID order_id, bool only_moving = false) {
+        size_t count = 0;
+        for (const afterhours::Entity &entity :
+             afterhours::EntityQuery()
+                 .whereHasComponent<ConveyorItem>()
+                 .whereHasTag(GameTag::IsOnConveyor)
+                 .gen()) {
+            const ConveyorItem &item = entity.get<ConveyorItem>();
+            if (item.order_id == order_id && (!only_moving || item.is_moving)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    static std::vector<ItemType> get_ready_items_for_order(
+        afterhours::EntityID order_id) {
+        for (const afterhours::Entity &entity :
+             afterhours::EntityQuery()
+                 .whereID(order_id)
+                 .whereHasComponent<Order>()
+                 .gen()) {
+            return entity.get<Order>().ready_items;
+        }
+        return {};
+    }
+
+    static bool is_shipping_animation_active() {
+        const afterhours::Entity &entity =
+            afterhours::EntityHelper::get_singleton<ShippingAnimation>();
+        return entity.get<ShippingAnimation>().is_active;
+    }
+
+    static std::optional<afterhours::EntityID>
+    get_shipping_animation_order_id() {
+        const afterhours::Entity &entity =
+            afterhours::EntityHelper::get_singleton<ShippingAnimation>();
+        return entity.get<ShippingAnimation>().order_id;
+    }
+
+    static bool is_debug_overlay_enabled() {
+        const afterhours::Entity &entity =
+            afterhours::EntityHelper::get_singleton<DebugOverlay>();
+        return entity.get<DebugOverlay>().enabled;
+    }
+
+    static int count_enabled_microstate_tags(afterhours::EntityID order_id) {
+        for (const afterhours::Entity &entity :
+             afterhours::EntityQuery().whereID(order_id).gen()) {
+            int count = 0;
+            for (int i = 0; i < 23; ++i) {
+                if (entity.hasTag(static_cast<OrderMicroTag>(20 + i))) {
+                    count++;
+                }
+            }
+            return count;
+        }
+        return 0;
+    }
+
+    static int count_enabled_macrostate_tags(afterhours::EntityID order_id) {
+        for (const afterhours::Entity &entity :
+             afterhours::EntityQuery().whereID(order_id).gen()) {
+            int count = 0;
+            for (int i = 0; i < 8; ++i) {
+                if (entity.hasTag(static_cast<OrderMacroTag>(10 + i))) {
+                    count++;
+                }
+            }
+            return count;
+        }
+        return 0;
+    }
+
+    // Exactly one micro tag and one macro tag, and the macro tag matches
+    // the order's current workflow state. Micro tag values are laid out
+    // in OrderState order starting at 20, macro tags in OrderMacroState
+    // order starting at 10 (see order_components.h).
+    static bool order_tags_match_state(afterhours::EntityID order_id) {
+        if (count_enabled_microstate_tags(order_id) != 1 ||
+            count_enabled_macrostate_tags(order_id) != 1) {
+            return false;
+        }
+        OrderState state = get_order_state(order_id);
+        OrderMacroState macro = macro_state_of(state);
+        for (const afterhours::Entity &entity :
+             afterhours::EntityQuery().whereID(order_id).gen()) {
+            if (!entity.hasTag(
+                    static_cast<OrderMacroTag>(10 + static_cast<int>(macro)))) {
+                return false;
+            }
+            if (!entity.hasTag(static_cast<OrderMicroTag>(
+                    20 + static_cast<int>(state)))) {
+                return false;
+            }
+            return true;
+        }
+        return false;
     }
 
     static TypingStatus get_typing_status() {

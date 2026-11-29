@@ -204,9 +204,15 @@ struct CleanupCompletedOrdersSystem
     void for_each_with(afterhours::Entity &entity, OrderWorkflow &workflow,
                        OrderSlot &slot, float dt) override {
         // Only clean up orders that are completed and have been in
-        // Complete_ClosedOut state for at least 1 second
-        if (workflow.state != OrderState::Complete_ClosedOut ||
-            workflow.time_in_state < 1.0f) {
+        // Complete_ClosedOut state for at least 1 second. Accumulate
+        // here: UpdateOrderWorkflow never advances terminal states, so
+        // nothing else ever increases time_in_state once closed out,
+        // and without this the entity was never removed.
+        if (workflow.state != OrderState::Complete_ClosedOut) {
+            return;
+        }
+        workflow.time_in_state += dt;
+        if (workflow.time_in_state < 1.0f) {
             return;
         }
         entity.cleanup = true;  // Mark entity for removal
@@ -316,6 +322,22 @@ struct ManageInProgressOrderTagSystem : afterhours::System<Order> {
 };
 
 struct ProcessOrderSelectionSystem : afterhours::System<Order, OrderWorkflow> {
+    // Number key pressed this frame, as a slot index, or -1. Read once
+    // in once(): reading it per entity let an earlier order consume the
+    // press before the order in that slot was visited, so only slot 0
+    // could ever be selected by number key.
+    int pressed_slot_index = -1;
+
+    void once(float) override {
+        pressed_slot_index = -1;
+        for (int key = raylib::KEY_ONE; key <= raylib::KEY_NINE; ++key) {
+            if (game_input::IsKeyPressed(key)) {
+                pressed_slot_index = key - raylib::KEY_ONE;
+                return;
+            }
+        }
+    }
+
     bool should_run(float) const override { return true; }
 
     void for_each_with(afterhours::Entity &order_entity, Order &order,
@@ -332,8 +354,11 @@ struct ProcessOrderSelectionSystem : afterhours::System<Order, OrderWorkflow> {
             return;
         }
 
-        handle_number_key_selection(order_entity, order, workflow, order_id,
-                                    order_index);
+        if (pressed_slot_index < 0 || pressed_slot_index != order_index) {
+            return;
+        }
+        handle_order_activation(order_entity, order, workflow, order_id,
+                                raylib::KEY_ONE + order_index);
     }
 
    private:
@@ -384,26 +409,6 @@ struct ProcessOrderSelectionSystem : afterhours::System<Order, OrderWorkflow> {
         buffer.last_input_time = 0.0f;
 
         return true;
-    }
-
-    void handle_number_key_selection(afterhours::Entity &order_entity,
-                                     Order &order, OrderWorkflow &workflow,
-                                     afterhours::EntityID order_id,
-                                     int order_index) {
-        for (int key = raylib::KEY_ONE; key <= raylib::KEY_NINE; ++key) {
-            if (!game_input::IsKeyPressed(key)) {
-                continue;
-            }
-
-            int pressed_index = key - raylib::KEY_ONE;
-            if (pressed_index != order_index) {
-                continue;
-            }
-
-            handle_order_activation(order_entity, order, workflow, order_id,
-                                    key);
-            break;  // Only handle one key press per frame
-        }
     }
 
     void handle_order_activation(afterhours::Entity &order_entity, Order &order,
@@ -746,7 +751,11 @@ struct MatchItemToOrderSystem
             return;
         }
 
-        // Invalid key - transition to error state
+        // Invalid key - transition to error state. Clear the buffer:
+        // retaining it made Match re-fire on the same char every frame,
+        // resetting the typing timeout each time and soft-locking the
+        // order in the error state until ENTER was pressed.
+        buffer->buffer.clear();
         workflow.state = OrderState::Requesting_InputError;
         workflow.time_in_state = 0.0f;
         log_info("Order {} invalid input",

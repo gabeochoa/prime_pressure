@@ -29,6 +29,9 @@ struct TestSystem : afterhours::System<> {
         test_error.clear();
         test_input::test_mode = true;
         test_app::frame_counter = 0;
+        test_app::reset_state_trace();
+        test_input::clear_queue();
+        test_input::clear_held_keys();
     }
 
     void once(float) override {

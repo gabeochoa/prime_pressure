@@ -47,8 +47,19 @@ create_conveyor_items_for_order(afterhours::EntityID order_id,
 struct SpawnConveyorItemsSystem
     : afterhours::System<Order,
                          afterhours::tags::All<GameTag::IsInProgressOrder>> {
+  bool spawned_this_frame = false;
+
+  void once(float) override { spawned_this_frame = false; }
+
   void for_each_with(afterhours::Entity &order_entity, Order &order,
                      float) override {
+    // Spawn for at most one order per frame. Creating conveyor items
+    // leaves temp entities unmerged, and the EQ() query below aborts
+    // when temp entities matching it are pending, so a second order in
+    // the same pass must wait for the next frame.
+    if (spawned_this_frame) {
+      return;
+    }
     if (!order.selected_items.empty()) {
       return;
     }
@@ -68,5 +79,6 @@ struct SpawnConveyorItemsSystem
     std::map<ItemType, int> item_counts = count_items(order.items);
     create_conveyor_items_for_order(order_id, item_counts,
                                     max_vertical_index + 1);
+    spawned_this_frame = true;
   }
 };
