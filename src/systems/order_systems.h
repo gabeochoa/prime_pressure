@@ -1,9 +1,9 @@
 #pragma once
 
 #include <afterhours/ah.h>
+#include <afterhours/src/random_engine.h>
 
 #include <magic_enum/magic_enum.hpp>
-#include <random>
 
 #include "../components.h"
 #include "../eq.h"
@@ -529,17 +529,16 @@ struct GenerateOrdersSystem : afterhours::System<> {
     }
 
     void generate_order_to_slot(int slot_index) {
-        static std::random_device rd;
-        static std::mt19937 gen(rd());
-        std::uniform_int_distribution<> item_count_dist(1, 3);
-        std::uniform_int_distribution<> item_index_dist(
-            0, static_cast<int>(simple_items.size() - 1));
-
-        int item_count = item_count_dist(gen);
+        // Seeded afterhours RNG (seeded per run in game()/run_test(),
+        // or left at its random_device default). Same distribution as
+        // the std::mt19937 it replaces, but bit-stable across STLs.
+        afterhours::RandomEngine &rng = afterhours::RandomEngine::get();
+        int item_count = rng.get_int(1, 3);
         std::vector<ItemType> order_items;
 
         for (int i = 0; i < item_count; ++i) {
-            ItemType selected_item = simple_items[item_index_dist(gen)];
+            ItemType selected_item =
+                simple_items[static_cast<size_t>(rng.get_index(simple_items))];
             order_items.push_back(selected_item);
         }
 

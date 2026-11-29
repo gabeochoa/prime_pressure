@@ -87,7 +87,10 @@ endif
 # this at the build level. Empty value matches the `#define` in
 # src/external.h so re-including that header stays warning-free.
 # NOTE: must be defined before CXXFLAGS since that uses immediate expansion.
-AH_DEFINES := -DAFTER_HOURS_USE_RAYLIB=
+# AFTER_HOURS_ENABLE_RANDOM likewise must be identical in every TU:
+# random.h warns that defining it in one header only is an ODR violation,
+# so it lives here with the backend selection, not in a header.
+AH_DEFINES := -DAFTER_HOURS_USE_RAYLIB= -DAFTER_HOURS_ENABLE_RANDOM
 
 # Combine all CXXFLAGS
 CXXFLAGS := $(CXXSTD) $(CXXFLAGS_BASE) $(CXXFLAGS_SUPPRESS) $(CXXFLAGS_TIME_TRACE) \

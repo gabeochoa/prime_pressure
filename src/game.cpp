@@ -2,11 +2,13 @@
 
 #include <afterhours/src/plugins/animation.h>
 #include <afterhours/src/plugins/files.h>
+#include <afterhours/src/random_engine.h>
 #include <afterhours/src/plugins/timer.h>
 #include <afterhours/src/plugins/toast.h>
 #include <afterhours/src/plugin.h>
 
 #include <chrono>
+#include <random>
 #include <thread>
 
 #include "components.h"
@@ -57,6 +59,9 @@ raylib::RenderTexture2D screenRT;
 raylib::Font uiFont;
 
 void game() {
+    // Production variety: a fresh random_device seed every launch.
+    afterhours::RandomEngine::get().set_seed(
+        static_cast<std::uint32_t>(std::random_device{}()));
     mainRT = raylib::LoadRenderTexture(Settings::get().get_screen_width(),
                                        Settings::get().get_screen_height());
     screenRT = raylib::LoadRenderTexture(Settings::get().get_screen_width(),
@@ -249,6 +254,9 @@ int run_test(const std::string &test_name, bool slow_mode) {
     }
 
     test_input::slow_test_mode = slow_mode;
+    // Tests: fixed seed, so generated orders are identical every run
+    // and failures are reproducible instead of draw-dependent.
+    afterhours::RandomEngine::get().set_seed("prime_pressure_test");
     running = true;
 
     mainRT = raylib::LoadRenderTexture(Settings::get().get_screen_width(),
