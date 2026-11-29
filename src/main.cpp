@@ -31,6 +31,8 @@ int main(int argc, char *argv[]) {
     std::cout << "  --run-test <name>            Run a specific test\n";
     std::cout
         << "  --slow-test                  Run test in slow mode (visible)\n";
+    std::cout
+        << "  --headless                   Run with a hidden window (no visible window)\n";
     return 0;
   }
 
@@ -43,6 +45,8 @@ int main(int argc, char *argv[]) {
     return 0;
   }
 
+  bool headless = cmdl["--headless"];
+
   std::string test_name;
   if (cmdl({"--run-test"}) >> test_name) {
     bool slow_mode = cmdl["--slow-test"];
@@ -54,7 +58,7 @@ int main(int argc, char *argv[]) {
     Settings::get().load_save_file(screenWidth, screenHeight);
 
     Preload::get() //
-        .init("Prime Pressure")
+        .init("Prime Pressure", headless)
         .make_singleton();
     Settings::get().refresh_settings();
 
@@ -72,7 +76,7 @@ int main(int argc, char *argv[]) {
   Settings::get().load_save_file(screenWidth, screenHeight);
 
   Preload::get() //
-      .init("Prime Pressure")
+      .init("Prime Pressure", headless)
       .make_singleton();
   Settings::get().refresh_settings();
 

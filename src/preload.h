@@ -15,6 +15,6 @@ struct Preload {
   Preload(const Preload &) = delete;
   void operator=(const Preload &) = delete;
 
-  Preload &init(const char *title);
+  Preload &init(const char *title, bool headless = false);
   Preload &make_singleton();
 };

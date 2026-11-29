@@ -12,6 +12,16 @@ TESTS=(
     "test_boxing_workflow"
     "test_complete_order"
     "test_ready_stamp_sequence"
+    "test_order_generation"
+    "test_order_tabbing"
+    "test_typing_errors"
+    "test_duplicate_items"
+    "test_conveyor_receiving"
+    "test_boxing_guards"
+    "test_ready_stamp_guards"
+    "test_state_machine_tags"
+    "test_debug_overlay"
+    "test_order_cleanup"
 )
 
 PASSED=0
@@ -23,10 +33,7 @@ for test in "${TESTS[@]}"; do
     if [ ! -f "$BIN" ]; then
         BIN="./output/warehouse_game.exe"
     fi
-    RUN_CMD=( "$BIN" --run-test "$test" )
-    if command -v xvfb-run >/dev/null 2>&1; then
-        RUN_CMD=( xvfb-run -a "${RUN_CMD[@]}" )
-    fi
+    RUN_CMD=( "$BIN" --run-test "$test" --headless )
     timeout 120s "${RUN_CMD[@]}" > /tmp/test_output.txt 2>&1
     exit_code=$?
 

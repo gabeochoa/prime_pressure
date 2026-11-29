@@ -29,12 +29,17 @@ static void load_gamepad_mappings() {
 
 Preload::Preload() {}
 
-Preload &Preload::init(const char *title) {
+Preload &Preload::init(const char *title, bool headless) {
   files::init("Prime Pressure", "resources");
 
   int width = Settings::get().get_screen_width();
   int height = Settings::get().get_screen_height();
 
+  if (headless) {
+    // Hidden GLFW window: same GL context and frame loop as windowed,
+    // no visible window. Must be set before InitWindow.
+    raylib::SetConfigFlags(raylib::FLAG_WINDOW_HIDDEN);
+  }
   raylib::InitWindow(width, height, title);
   raylib::SetWindowSize(width, height);
   raylib::SetWindowState(raylib::FLAG_WINDOW_RESIZABLE);
