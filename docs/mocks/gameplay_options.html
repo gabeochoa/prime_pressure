@@ -1,0 +1,686 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Prime Pressure: 5 Gameplay Options</title>
+<style>
+  body { margin: 0; background: #101010; color: #ddd; font: 14px/1.45 system-ui, sans-serif; }
+  header { padding: 16px 24px 8px; display: flex; gap: 24px; align-items: flex-start; }
+  header h1 { margin: 0 0 4px; font-size: 20px; }
+  header p { margin: 0; color: #999; max-width: 760px; }
+  header img { width: 260px; border: 1px solid #333; border-radius: 4px; }
+  header figure { margin: 0; font-size: 11px; color: #777; text-align: center; }
+  .answers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; max-width: 860px; }
+  .answers span { background: #1d1d1d; border: 1px solid #333; border-radius: 12px; padding: 2px 10px; font-size: 12px; }
+  .answers b { color: #fc6; font-weight: 600; }
+  nav { display: flex; gap: 6px; padding: 8px 24px; flex-wrap: wrap; }
+  nav button { background: #1d1d1d; color: #ccc; border: 1px solid #333; border-radius: 6px; padding: 8px 14px; cursor: pointer; font: inherit; }
+  nav button.on { background: #fc6; color: #111; border-color: #fc6; font-weight: 600; }
+  main { display: flex; gap: 20px; padding: 0 24px 24px; flex-wrap: wrap; align-items: flex-start; }
+  .notes { width: 400px; }
+  .notes h2 { margin: 0 0 4px; font-size: 18px; }
+  .notes h3 { margin: 14px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #fc6; }
+  .notes ul { margin: 0; padding-left: 18px; }
+  .notes kbd, .stage kbd { background: #333; color: #fff; border-radius: 3px; padding: 0 5px; font: 12px monospace; border-bottom: 2px solid #111; }
+  .days { display: flex; gap: 6px; margin-top: 8px; }
+  .days button { flex: 1; padding: 8px; background: #222; color: #ccc; border: 1px solid #444; border-radius: 4px; cursor: pointer; }
+  .days button.on { background: #008080; color: #fff; }
+  table.cmp { border-collapse: collapse; margin: 0 24px 40px; font-size: 13px; }
+  table.cmp th, table.cmp td { border: 1px solid #333; padding: 6px 10px; text-align: left; vertical-align: top; }
+  table.cmp th { background: #1d1d1d; color: #fc6; }
+
+  /* ---------- shared stage ---------- */
+  .stage { width: 1100px; height: 640px; position: relative; overflow: hidden; flex: none; border-radius: 6px;
+    font-family: var(--font); color: var(--fg); background: var(--bg); box-shadow: 0 0 0 1px #333; }
+  .stage.rgb { text-shadow: 2px 0 rgba(255,0,60,.55), -2px 0 rgba(0,255,255,.55); }
+  .stage.flash { box-shadow: inset 0 0 0 4px #e33, 0 0 0 1px #e33; }
+  .hud { display: flex; gap: 22px; align-items: center; padding: 6px 12px; font-size: 13px; background: var(--hud-bg); color: var(--hud-fg); }
+  .hud .bad { color: #f55; }
+  .meter { display: inline-block; width: 110px; height: 9px; background: rgba(0,0,0,.35); vertical-align: middle; border: 1px solid rgba(255,255,255,.2); }
+  .meter i, .due i, .bar i { display: block; height: 100%; background: #e44; }
+  .due { display: inline-block; width: 60px; height: 6px; background: rgba(0,0,0,.25); vertical-align: middle; margin-left: 6px; }
+  .due i { background: #5c5; } .due.low i { background: #e44; }
+  .chip { display: inline-block; padding: 1px 7px; margin: 2px; border-radius: 3px; font-size: 13px; background: var(--chip-bg); color: var(--chip-fg); white-space: nowrap; }
+  .chip.need { opacity: .5; }
+  .chip.transit { animation: pulse .6s infinite alternate; }
+  .chip.arrived { outline: 2px solid #5c5; }
+  @keyframes pulse { to { opacity: .45; } }
+  .pips i { font-style: normal; opacity: .25; margin-right: 4px; }
+  .pips i.done { opacity: .6; } .pips i.now { opacity: 1; filter: drop-shadow(0 0 3px #fc0); }
+  .belt { position: relative; height: 40px; margin: 6px 0; background: repeating-linear-gradient(90deg, var(--belt1) 0 18px, var(--belt2) 18px 36px); animation: belt 1s linear infinite; border-radius: 3px; }
+  @keyframes belt { to { background-position: 36px 0; } }
+  .ride { position: absolute; top: 6px; font-size: 22px; transition: left .1s linear; }
+  .ride sub { font-size: 10px; color: #fff; background: #0008; padding: 0 2px; }
+  .buf { font-family: monospace; font-size: 18px; padding: 2px 8px; background: rgba(0,0,0,.35); color: #fff; border-radius: 3px; min-width: 140px; display: inline-block; }
+  .buf.err { background: #b00; }
+  .caret { animation: blink 1s steps(1) infinite; } @keyframes blink { 50% { opacity: 0; } }
+  .k { color: #fc0; text-decoration: underline; }
+  .toasts { position: absolute; right: 12px; top: 40px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; z-index: 5; }
+  .toast { background: #000c; color: #fff; padding: 4px 10px; font: 12px monospace; border-left: 3px solid #888; }
+  .toast.bad { border-color: #e33; } .toast.good { border-color: #5c5; }
+  .emails { position: absolute; left: 12px; bottom: 54px; width: 330px; display: flex; flex-direction: column; gap: 6px; z-index: 6; }
+  .email { background: #ffef7a; color: #333; padding: 8px 10px; font: 12px/1.35 'Comic Sans MS', 'Marker Felt', sans-serif; box-shadow: 2px 3px 0 #0006; transform: rotate(-1deg); }
+  .email.late { background: #ffb0a0; animation: pulse .4s infinite alternate; }
+  .email small { display: block; color: #777; margin-top: 3px; }
+  .xp .emails { left: auto; right: 12px; bottom: auto; top: 330px; width: 270px; }
+  .amber .emails { left: auto; right: 12px; width: 230px; }
+  .desk .emails { display: none; }
+  .modal { position: absolute; inset: 0; background: #0008; display: grid; place-items: center; z-index: 10; }
+  .modal .win { background: var(--win); color: var(--winfg); width: 520px; box-shadow: 4px 4px 0 #0008; border: 2px solid var(--tb); text-align: center; padding-bottom: 14px; }
+  .modal .win .tb { background: var(--tb); color: var(--tbfg); text-align: left; padding: 4px 8px; font-weight: bold; }
+  .modal .win p { margin: 10px 20px; }
+  .modal .ctrl { font-size: 13px; text-align: left; }
+  .modal .face { font-size: 64px; margin-top: 8px; }
+  .modal .bar { height: 12px; margin: 0 40px; background: #0003; } .modal .bar i { background: #5c5; }
+
+  /* ---------- opt 1: XP tri-panel (current build) ---------- */
+  .xp { --font: Tahoma, Verdana, sans-serif; --fg: #eee; --bg: #14203a; --hud-bg: #0c1426; --hud-fg: #9cf; --chip-bg: #ece9d8; --chip-fg: #222;
+        --belt1: #2a2f3a; --belt2: #222631; --win: #ece9d8; --winfg: #222; --tb: #2456c4; --tbfg: #fff; }
+  .o1 { display: grid; grid-template-rows: auto 250px 1fr auto; height: 100%; }
+  .o1 .panel { position: relative; padding: 8px 12px; opacity: .55; transition: opacity .15s; }
+  .o1 .panel.focus { opacity: 1; box-shadow: inset 0 0 0 3px #fc0; }
+  .o1 .panel.comp { opacity: 1; }
+  .o1 .label kbd { font-size: 14px; background: #fc0; color: #111; border-bottom-color: #a80; }
+  .o1 .label { font-size: 12px; letter-spacing: .12em; color: #9cf; margin-bottom: 6px; }
+  .o1 .cards { display: flex; gap: 10px; }
+  .o1 .card { width: 250px; background: #ece9d8; color: #222; border: 1px solid #7a96df; }
+  .o1 .card.sel { transform: scale(1.04); box-shadow: 0 0 0 3px #fc0; }
+  .o1 .card .tb { background: linear-gradient(#3a6fd8, #2456c4); color: #fff; padding: 3px 8px; font-weight: bold; font-size: 13px; }
+  .o1 .card .body { padding: 6px; min-height: 64px; }
+  .o1 .card .pips { display: block; padding: 4px 8px; border-top: 1px solid #ccc; }
+  .o1 .bottom { display: grid; grid-template-columns: 1fr 1fr; }
+  .o1 .wh { background: #0d121c; }
+  .o1 .bx { background: linear-gradient(#b3a283, #8f7e60); color: #2a2015; }
+  .o1 .bx .label { color: #4a3a20; }
+  .o1 .row { font-size: 20px; margin: 4px 0; font-family: monospace; }
+  .o1 .row.need { color: #fff; } .o1 .row.transit { color: #9cf; } .o1 .row.arrived { color: #5c5; }
+  .o1 .row em { font-size: 12px; color: #888; margin-left: 8px; }
+  .o1 .boxopt { display: inline-block; border: 2px dashed #4a3a20; padding: 8px 10px; margin: 6px 6px 0 0; font-weight: bold; }
+  .o1 .boxopt.on { background: #c9a36b; border-style: solid; }
+  .o1 .typebar { background: linear-gradient(#2a5bd7, #1d47b0); padding: 6px 12px; display: flex; gap: 16px; align-items: center; font-size: 13px; }
+  .o1 .typebar .next { font-size: 20px; font-weight: bold; color: #fff; }
+  .o1 .typebar .next kbd { font-size: 22px; padding: 2px 10px; margin: 0 3px; background: #fc0; color: #111; border-bottom-color: #a80; animation: hop .5s infinite alternate; }
+  .o1 .panel.goto { opacity: .9; box-shadow: inset 0 0 0 3px #5ef; animation: pulse .5s infinite alternate; }
+  .o1 .panel.goto .label::after { content: '  ◀ GO HERE'; color: #5ef; font-weight: bold; }
+  .o1 .card.next { box-shadow: 0 0 0 4px #5ef; animation: hop .5s infinite alternate; }
+  .o1 .wh.focus .row.need .k { background: #fc0; color: #111; text-decoration: none; padding: 0 4px; border-radius: 3px; animation: hop .5s infinite alternate; display: inline-block; }
+  .o1 .boxopt.next { border: 3px solid #fc0; background: #fc03; animation: hop .5s infinite alternate; }
+  @keyframes hop { to { transform: translateY(-3px); } }
+
+  /* ---------- opt 3: Win95 desktop, escalating ---------- */
+  .desk { --font: 'MS Sans Serif', Tahoma, sans-serif; --fg: #000; --bg: #008080; --hud-bg: transparent; --hud-fg: #fff; --chip-bg: #fff; --chip-fg: #000;
+          --belt1: #808080; --belt2: #6a6a6a; --win: #c0c0c0; --winfg: #000; --tb: #000080; --tbfg: #fff; }
+  .o3 .w { position: absolute; background: #c0c0c0; border: 2px outset #fff; box-shadow: 1px 1px 0 #000; }
+  .o3 .w .tb { background: linear-gradient(90deg, #000080, #1084d0); color: #fff; padding: 2px 6px; font-weight: bold; font-size: 13px; display: flex; justify-content: space-between; }
+  .o3 .w .in { padding: 8px; background: #fff; margin: 3px; border: 2px inset #fff; height: calc(100% - 34px); overflow: hidden; box-sizing: border-box; }
+  .o3 .ord { padding: 3px 4px; border-bottom: 1px dotted #aaa; }
+  .o3 .ord.next { background: #ffffc0; }
+  .o3 .q { font-size: 15px; padding: 4px; }
+  .o3 .q.head { background: #000080; color: #fff; }
+  .o3 .tag { background: #c00; color: #fff; font-size: 11px; padding: 0 4px; font-weight: bold; }
+  .o3 .rules { margin: 0 0 6px; padding-left: 20px; font-size: 15px; } .o3 .rules li { margin-bottom: 3px; }
+  .o3 .new { background: #fc0; padding: 0 4px; font-size: 11px; animation: pulse .5s infinite alternate; }
+  .o3 .mail { background: #ffffc0; padding: 3px 6px; margin: 0; font-size: 13px; }
+  .o3 .taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: #c0c0c0; border-top: 2px outset #fff; display: flex; align-items: center; gap: 10px; padding: 0 6px; }
+  .o3 .start { border: 2px outset #fff; padding: 3px 10px; font-weight: bold; }
+  .o3 .taskbar .buf { background: #000; color: #c0c0c0; font-size: 16px; min-width: 360px; }
+  .o3 .taskbar .buf.err { background: #a00; color: #fff; }
+  .o3 .clock { margin-left: auto; border: 2px inset #fff; padding: 3px 10px; }
+  .o3 .hud { position: absolute; top: 4px; left: 8px; right: 8px; text-shadow: 1px 1px 0 #000; }
+  .o3 .bsod { position: absolute; inset: 0; background: #0000aa; color: #fff; font: 16px monospace; padding: 80px; z-index: 4; }
+
+  /* ---------- opt 4: Backpack packing ---------- */
+  .amber { --font: 'SF Mono', Menlo, monospace; --fg: #ffcf70; --bg: #16130f; --hud-bg: #0d0b08; --hud-fg: #ffb000; --chip-bg: #2a241b; --chip-fg: #ffcf70;
+           --belt1: #2a241b; --belt2: #221d16; --win: #221d16; --winfg: #ffcf70; --tb: #ffb000; --tbfg: #111; }
+  .o4 { display: grid; grid-template-columns: 250px 1fr 250px; grid-template-rows: auto auto 1fr auto; height: 100%; }
+  .o4 .hud { grid-column: 1 / -1; }
+  .o4 .beltrow { grid-column: 1 / -1; padding: 0 12px; }
+  .o4 .col { padding: 10px; border-right: 1px solid #3a3226; overflow: hidden; }
+  .o4 .ticket { border: 1px solid #3a3226; padding: 6px; margin-bottom: 8px; background: #1e1b16; }
+  .o4 .ticket.sel { border-color: #ffb000; box-shadow: 0 0 10px #ffb00055; }
+  .o4 .ticket b { color: #ffb000; }
+  .o4 .center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  .o4 .grid { position: relative; background: #b5895a; border: 4px solid #8a6238;
+              background-image: linear-gradient(#0002 1px, transparent 1px), linear-gradient(90deg, #0002 1px, transparent 1px); background-size: 56px 56px; }
+  .o4 .piece { position: absolute; box-sizing: border-box; border: 2px solid #0006; background: #e8d9b8; display: grid; place-items: center; font-size: 24px; border-radius: 4px; }
+  .o4 .piece small { font-size: 10px; color: #333; }
+  .o4 .piece.ghost { opacity: .75; border: 3px dashed #3c3; background: #3c33; }
+  .o4 .piece.ghost.bad { border-color: #e33; background: #e333; }
+  .o4 .shapes { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; justify-content: center; }
+  .o4 .shape { display: grid; gap: 2px; }
+  .o4 .shape i { width: 22px; height: 22px; background: #e8d9b8; border-radius: 2px; }
+  .o4 .boxes { display: flex; gap: 18px; align-items: flex-end; }
+  .o4 .boxes > div { text-align: center; }
+  .o4 .boxes .grid { margin: 0 auto 6px; }
+  .o4 .bottom { grid-column: 1 / -1; padding: 8px 12px; border-top: 1px solid #3a3226; display: flex; gap: 16px; align-items: center; font-size: 13px; }
+
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Prime Pressure: 4 ways the shift could play</h1>
+    <p>Each tab is a playable mini-shift built from your answers. Click a tab, press any key to clock in, and use only the keyboard. You never need <kbd>ENTER</kbd>: commands fire the moment they match, and <kbd>ESC</kbd> dismisses memos. They all share the same rules: you work several orders at once while items ride the conveyor, you choose S/M/L boxes, a typo turns the buffer red, and you need to hit quota before the shift ends. TOT, Smile Checks, HR memos and screen glitches are on in every option.</p>
+    <div class="answers">
+      <span>Typing: <b>torn: full word vs single key</b> (so each option tries a different one)</span>
+      <span>Views: <b>open</b></span>
+      <span>Orders: <b>multiple at once, CSD-style</b></span>
+      <span>Boxing: <b>keys + pick from 3 box sizes, RE-backpack fit</b></span>
+      <span>Wait: <b>conveyor travel</b></span>
+      <span>Errors: <b>buffer goes red</b></span>
+      <span>Pressure: <b>TOT, Smile, memos, glitch</b></span>
+      <span>Goal: <b>hit quota</b></span>
+    </div>
+  </div>
+  <figure><img src="current_build.png" alt="current build"><figcaption>Current build (tri-panel)</figcaption></figure>
+</header>
+<noscript><p style="margin:0 24px;padding:10px;background:#a00;color:#fff">JavaScript is blocked on this page. Serve it instead: <code>cd docs/mocks &amp;&amp; python3 -m http.server 8765</code>, then open http://127.0.0.1:8765/gameplay_options.html</p></noscript>
+<nav id="tabs"></nav>
+<main>
+  <div class="stage" id="stage" tabindex="0"></div>
+  <div class="notes" id="notes"></div>
+</main>
+<table class="cmp">
+  <tr><th></th><th>Typing unit</th><th>Views</th><th>Which order a keypress goes to</th><th>Boxing</th><th>Feels like</th></tr>
+  <tr><td>1 Tri-Panel</td><td>Single key</td><td>3 panels on screen, W / E to switch</td><td>The selected order (1-9)</td><td>S/M/L size, X to tape</td><td>The current build, tightened up</td></tr>
+  <tr><td>2 One Desktop</td><td>Changes by day: key → word → case-sensitive war codes</td><td>A single fake-OS desktop</td><td>Automatic (oldest order that needs it)</td><td>1/2/3 size, then tape, after checking each order against the day's directives (deny / fragile / wrap)</td><td>Papers, Please</td></tr>
+  <tr><td>3 Backpack</td><td>Full word</td><td>Tickets, packing grid, box shelf</td><td>The selected order (1-9)</td><td>Type a size, then each item again to auto-drop it in; remove… to undo</td><td>Resident Evil inventory</td></tr>
+  <tr><td>4 Backpack, One Key</td><td>Single key</td><td>Same as Backpack</td><td>The selected order (1-9)</td><td>Q/W/E size, item letters auto-drop, R remove, X tape</td><td>Backpack as a rhythm game</td></tr>
+</table>
+
+<script>
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+// shape = [w, h] in packing cells; size = w*h is also the "load" for non-grid boxing
+const CONSUMER = {
+  book: { key: 'b', shape: [2, 1], icon: '📕' }, pen: { key: 'p', shape: [1, 1], icon: '🖊️' },
+  mug: { key: 'm', shape: [1, 2], icon: '☕' }, cup: { key: 'c', shape: [1, 1], icon: '🥤' },
+  hat: { key: 'h', shape: [2, 2], icon: '🎩' }, toy: { key: 't', shape: [2, 2], icon: '🧸' },
+  key: { key: 'k', shape: [1, 1], icon: '🔑' }, lamp: { key: 'l', shape: [1, 3], icon: '💡' },
+  dice: { key: 'd', shape: [1, 1], icon: '🎲' }, sock: { key: 's', shape: [2, 1], icon: '🧦' },
+};
+const WAR = {
+  'Gas Mask': { shape: [2, 1], icon: '😷' }, 'Rations': { shape: [1, 1], icon: '🥫' }, 'Zip Ties': { shape: [1, 1], icon: '➰' },
+  'Flare!': { shape: [1, 2], icon: '🧨' }, 'Body Bag': { shape: [2, 2], icon: '⬛' }, 'Riot Shield': { shape: [1, 3], icon: '🛡️' },
+};
+const DB = { ...CONSUMER, ...WAR };
+const size = n => DB[n].shape[0] * DB[n].shape[1];
+const CITIES = ['Maine', 'Utah', 'Idaho', 'Nevada', 'Oregon', 'Vermont'];
+const BOX_KEYS = 'qwe';
+const BOXES = [['small', 2], ['medium', 3], ['large', 4]].map(([name, n]) => ({ name, grid: [n, n], cap: n * n }));
+const EMAILS = [
+  'Reminder: bathroom breaks are now "Wellness Micro-Moments" (max 90s).',
+  'Profits up 40%! The pizza party is cancelled so we can celebrate responsibly.',
+  'Jon is no longer with us. Please do not ask about Jon.',
+  'New pledge added: "I leave my politics at the door."',
+  'Your TOT is now visible to your peers. Healthy competition!',
+  'Hydration is a privilege, not a right.',
+  'Unionizing is a TOT activity.',
+];
+const HELD = { space: false };
+
+class Game {
+  constructor(cfg) {
+    this.cfg = { quota: 6, shift: 150, maxOrders: 4, spawn: [7, 11], travel: [4, 7], due: 65, size: [1, 3],
+      pool: Object.keys(CONSUMER), smile: true, email: true, glitch: 0, grid: false, ...cfg };
+    Object.assign(this, { t: 0, orders: [], nextId: 1, shipped: 0, strikes: 0, stars: 20, tot: 0, idle: 0, smile: null,
+      emails: [], toasts: [], buf: '', bufErr: false, flash: 0, over: null, started: false, sel: null, focus: 1,
+      nextSmile: rand(15, 25), nextEmail: rand(8, 14), nextOrder: 0 });
+  }
+  get left() { return Math.max(0, this.cfg.shift - this.t); }
+  get cur() { return this.orders.find(o => o.id === this.sel && o.phase !== 'shipped'); }
+  active() { return this.orders.filter(o => o.phase !== 'shipped'); }
+  oldest(fn) { return this.active().find(fn); }
+  needing(name) { return this.oldest(o => o.phase === 'pick' && o.items.some(i => i.name === name && i.state === 'need')); }
+  load(o) { return o.items.reduce((s, i) => s + size(i.name), 0); }
+  toast(msg, kind = '') {
+    const old = this.toasts.find(x => x.msg === msg);
+    if (old) old.age = 0; else this.toasts.push({ msg, kind, age: 0 });
+  }
+  err(msg) { this.flash = 0.3; if (msg) this.toast(msg, 'bad'); return false; }
+  act() { this.idle = 0; }
+  strike(why) { this.strikes++; this.flash = 0.6; this.toast('STRIKE: ' + why, 'bad'); if (this.strikes >= 3) this.over = 'fired'; }
+  spawn() {
+    const c = this.cfg, n = Math.floor(rand(c.size[0], c.size[1] + 1));
+    this.orders.push({ id: this.nextId++, phase: 'pick', due: c.due, dueMax: c.due,
+      items: Array.from({ length: n }, () => ({ name: pick(c.pool), state: 'need' })) });
+    c.decorate?.(this.orders.at(-1), this);
+    if (!this.cur) this.sel = this.orders.at(-1).id;
+  }
+  remove(o) { this.orders = this.orders.filter(x => x !== o); if (this.sel === o.id) this.sel = this.active()[0]?.id ?? null; }
+
+  tick(dt) {
+    if (!this.started || this.over) return;
+    const c = this.cfg;
+    this.t += dt;
+    if (this.t >= c.shift) { this.over = this.shipped >= c.quota ? 'win' : 'quota'; return; }
+    if ((this.nextOrder -= dt) <= 0 && this.active().length < c.maxOrders) { this.spawn(); this.nextOrder = rand(...c.spawn); }
+    for (const o of [...this.orders]) {
+      if (o.phase === 'shipped') { if (this.t - o.shipAt > 1) this.remove(o); continue; }
+      if ((o.due -= dt) <= 0) { this.remove(o); this.strike(`#${o.id} late, refund taken from your wages`); continue; }
+      for (const it of o.items) if (it.state === 'transit' && this.t >= it.arrive) it.state = 'arrived';
+      if (o.phase === 'pick' && o.items.every(i => i.state === 'arrived')) { o.phase = 'box'; this.toast(`#${o.id} on the bench, ready to box`, 'good'); }
+    }
+    if (!this.smile) {
+      this.idle += dt;
+      this.tot = this.idle > 2 ? this.tot + dt / 7 : Math.max(0, this.tot - dt * 0.08);
+      if (this.tot >= 1) { this.tot = 0; this.idle = 0; this.strike('Time Off Task'); }
+    }
+    if (c.smile) {
+      if (!this.smile) { if ((this.nextSmile -= dt) <= 0) this.smile = { hold: 0, left: 6 }; }
+      else {
+        const s = this.smile;
+        s.left -= dt;
+        s.hold = HELD.space ? s.hold + dt : Math.max(0, s.hold - dt);
+        if (s.hold >= 1) { this.smile = null; this.nextSmile = rand(20, 32); this.act(); this.toast('Smile verified. Enthusiasm logged.', 'good'); }
+        else if (s.left <= 0) { this.smile = null; this.nextSmile = rand(20, 32); this.strike('Insufficient smile'); }
+      }
+    }
+    if (c.email) {
+      if ((this.nextEmail -= dt) <= 0) { this.emails.push({ text: pick(EMAILS), age: 0 }); this.nextEmail = rand(14, 22); }
+      for (const e of this.emails) {
+        e.age += dt;
+        if (e.age > 10 && !e.late) { e.late = true; this.tot = Math.min(0.99, this.tot + 0.35); this.toast('Unread memo: TOT +35%', 'bad'); }
+      }
+    }
+    this.toasts.forEach(x => x.age += dt);
+    this.toasts = this.toasts.filter(x => x.age < 3);
+    this.flash = Math.max(0, this.flash - dt);
+  }
+
+  select(n) { const o = this.active()[n - 1]; if (!o) return this.err(`No order in slot ${n}`); this.sel = o.id; this.act(); this.toast(`Order #${o.id} selected`); }
+  request(o, name) {
+    const it = o?.phase === 'pick' && o.items.find(i => i.name === name && i.state === 'need');
+    if (!it) return this.err();
+    Object.assign(it, { state: 'transit', t0: this.t, arrive: this.t + rand(...this.cfg.travel) });
+    this.act();
+    return true;
+  }
+  box(o, b) {
+    if (o?.phase !== 'box' && !(o?.phase === 'pack' && !o.stack.length)) return this.err('Nothing on the bench to box');
+    const need = this.load(o), B = BOXES[b];
+    if (B.cap < need) return this.err(`${B.name} box too small (${need}/${B.cap})`);
+    o.box = b;
+    this.act();
+    if (this.cfg.grid) {
+      o.grid = { w: B.grid[0], h: B.grid[1], cells: Array(B.cap).fill(-1) };
+      o.hand = o.items.map((_, i) => i);
+      o.stack = [];
+      o.phase = 'pack';
+    } else {
+      if (BOXES.findIndex(x => x.cap >= need) < b) { this.stars--; this.toast('Excess cardboard. −1★', 'bad'); }
+      o.phase = 'seal';
+    }
+    return true;
+  }
+  seal(o) {
+    if (o?.phase !== 'seal') return this.err('Nothing ready to tape');
+    if (o.grid && o.grid.cells.filter(c => c >= 0).length / o.grid.cells.length < 0.5) { this.stars--; this.toast('Excess void fill. −1★', 'bad'); }
+    o.phase = 'shipped';
+    o.shipAt = this.t;
+    this.shipped++;
+    this.act();
+    this.toast(`#${o.id} shipped (${this.shipped}/${this.cfg.quota})`, 'good');
+    return true;
+  }
+  // grid packing (Backpack)
+  shapeOf(o, i, rot) { const [w, h] = DB[o.items[i].name].shape; return rot ? [h, w] : [w, h]; }
+  fits(o, i, x, y, rot) {
+    const [w, h] = this.shapeOf(o, i, rot), g = o.grid;
+    if (x < 0 || y < 0 || x + w > g.w || y + h > g.h) return false;
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) if (g.cells[(y + dy) * g.w + x + dx] !== -1) return false;
+    return true;
+  }
+  // typing an item's name drops it in the top-left-most spot it fits (either rotation), so typing order is the puzzle
+  pack(o, i) {
+    for (let y = 0; y < o.grid.h; y++) for (let x = 0; x < o.grid.w; x++) for (const rot of [false, true]) {
+      if (!this.fits(o, i, x, y, rot)) continue;
+      const [w, h] = this.shapeOf(o, i, rot);
+      for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) o.grid.cells[(y + dy) * o.grid.w + x + dx] = i;
+      o.items[i].pos = { x, y, w, h };
+      o.hand = o.hand.filter(j => j !== i);
+      o.stack.push(i);
+      this.act();
+      if (!o.hand.length) o.phase = 'seal';
+      return;
+    }
+    this.err(`No room for the ${o.items[i].name}. Type "remove" to take things out`);
+  }
+  unpack(o) {
+    const i = o.stack.pop();
+    o.grid.cells = o.grid.cells.map(c => c === i ? -1 : c);
+    delete o.items[i].pos;
+    o.hand.push(i);
+    o.phase = 'pack';
+    this.act();
+  }
+
+  // words: commit on exact match; prefix=true also commits once only one candidate remains
+  typeWord(ch, cands, prefix = false, cs = false) {
+    if (this.bufErr) return this.err();
+    const norm = s => cs ? s : s.toLowerCase();
+    const buf = this.buf + ch;
+    const m = [...new Set(cands.map(c => c.word))].filter(w => norm(w).startsWith(norm(buf)));
+    this.buf = buf;
+    if (!m.length) { this.bufErr = true; return this.err(); }
+    this.act();
+    const hit = m.find(w => norm(w) === norm(buf)) ?? (prefix && m.length === 1 ? m[0] : null);
+    if (hit) { this.buf = ''; cands.find(c => c.word === hit).run(); }
+  }
+  backspace() { this.buf = this.buf.slice(0, -1); this.bufErr = false; }
+  ack() { if (this.emails.length) { this.emails.shift(); this.act(); this.toast('Memo acknowledged. Thank you for your compliance.'); } }
+  stress() { return clamp(this.cfg.glitch + this.strikes * 0.25 + this.tot * 0.35 + this.active().filter(o => o.due < 15).length * 0.1, 0, 1); }
+}
+
+// ---------- shared render bits ----------
+const chip = (it, label = it.name) => `<span class="chip ${it.state}">${DB[it.name].icon} ${esc(label)}</span>`;
+const due = o => `<span class="due ${o.due < 15 ? 'low' : ''}"><i style="width:${o.due / o.dueMax * 100}%"></i></span>`;
+const buf = g => `<span class="buf ${g.bufErr || g.flash > 0 ? 'err' : ''}">${esc(g.buf)}<span class="caret">▌</span></span>`;
+const hl = (name, k) => { const j = name.indexOf(k); return j < 0 ? name : `${name.slice(0, j)}<b class="k">${k.toUpperCase()}</b>${name.slice(j + 1)}`; };
+function pips(o) {
+  const i = ['pick', 'box', 'seal', 'shipped'].indexOf(o.phase === 'pack' ? 'box' : o.phase);
+  return `<span class="pips">${['📥', '📦', '🩹', '🚚'].map((e, j) => `<i class="${j < i ? 'done' : j === i ? 'now' : ''}">${e}</i>`).join('')}</span>`;
+}
+function belt(g) {
+  const rides = g.active().flatMap(o => o.items.filter(i => i.state === 'transit').map(i => ({ i, o })));
+  return `<div class="belt">${rides.map(({ i, o }) =>
+    `<span class="ride" style="left:${clamp((g.t - i.t0) / (i.arrive - i.t0), 0, 1) * 92}%">${DB[i.name].icon}<sub>#${o.id}</sub></span>`).join('')}</div>`;
+}
+const hud = g => `<div class="hud"><span>QUOTA <b>${g.shipped}/${g.cfg.quota}</b></span><span>SHIFT <b>${fmt(g.left)}</b></span>
+  <span>★ <b>${g.stars}</b></span><span>STRIKES <b class="bad">${'✖'.repeat(g.strikes)}</b>${'○'.repeat(Math.max(0, 3 - g.strikes))}</span>
+  <span>TOT <span class="meter"><i style="width:${g.tot * 100}%"></i></span></span></div>`;
+
+function overlays(g, O) {
+  let h = '';
+  if (g.emails.length) h += `<div class="emails">${g.emails.map(e =>
+    `<div class="email ${e.late ? 'late' : ''}"><b>📧 HR-Bot:</b> ${esc(e.text)}<small>ESC to acknowledge</small></div>`).join('')}</div>`;
+  h += `<div class="toasts">${g.toasts.map(t => `<div class="toast ${t.kind}">${esc(t.msg)}</div>`).join('')}</div>`;
+  if (g.smile) h += `<div class="modal"><div class="win"><div class="tb">Wellness Verification</div>
+    <div class="face">${g.smile.hold > 0.5 ? '🙂' : '😐'}</div><p>Please smile for verification.</p>
+    <p><kbd>HOLD SPACE</kbd> &nbsp;${g.smile.left.toFixed(1)}s</p><div class="bar"><i style="width:${Math.min(1, g.smile.hold) * 100}%"></i></div></div></div>`;
+  if (!g.started) h += `<div class="modal"><div class="win"><div class="tb">${O.title}</div><p>${O.pitch}</p>
+    <p class="ctrl">${O.controls}</p><p>Press any key to clock in · quota ${g.cfg.quota} in ${fmt(g.cfg.shift)}</p></div></div>`;
+  if (g.over) {
+    const msg = { win: `QUOTA MET. +20★<br>Tomorrow's quota: ${g.cfg.quota + 2}. Same pay.`, quota: 'Quota missed.<br>A Performance Improvement Plan has been filed.', fired: 'You have been terminated.<br>Your badge has been deactivated.' }[g.over];
+    h += `<div class="modal"><div class="win"><div class="tb">End of Shift</div><p style="font-size:20px">${msg}</p><p>Shipped ${g.shipped} · ★ ${g.stars}</p><p><kbd>R</kbd> to retry</p></div></div>`;
+  }
+  return h;
+}
+
+// ---------- the options ----------
+const opt1 = {
+  title: '1 · Tri-Panel Shift', theme: 'xp',
+  pitch: 'The current build, tightened up. All three stations are on screen at once. Press W to jump to the Warehouse and E to jump to Boxing (they sit side by side, like the keys). One key per item.',
+  controls: '<kbd>1-9</kbd> select order (any panel) · <kbd>W</kbd> Warehouse · <kbd>E</kbd> Boxing · Warehouse: the <b class="k">highlighted letter</b> requests that item · Boxing: <kbd>S</kbd><kbd>M</kbd><kbd>L</kbd> box size, <kbd>X</kbd> tape',
+  cfg: () => ({}),
+  notes: `<h3>How it plays</h3><ul><li>Press 1-9 to select an order (from any panel), W for the Warehouse, and tap one key per item. Items ride the belt for 4-7s.</li>
+    <li>While they ride, press another number and start another order. Every switch costs a keystroke, and that cost is where the pressure comes from.</li>
+    <li>When an order lands on the bench, press E for Boxing, pick S/M/L (the smallest box that fits avoids a −1★), then X to tape.</li></ul>
+    <h3>Explores</h3><ul><li>The <b>single-key</b> side of your typing question</li><li>Keeps your existing tri-panel art and code</li></ul>
+    <h3>Watch-outs</h3><ul><li>Single keys feel like rhythm more than typing, so it plays fast but shallow</li><li>Players have to keep track of which panel has focus. The NEXT bar and the pulsing highlights (yellow = press this, cyan = go to this panel / switch to this order) are there so you don't have to hunt</li></ul>`,
+  // the single next action for the selected order, or which order to switch to while it rides the belt
+  next(g) {
+    const A = g.active(), o = g.cur;
+    const todo = x => x.phase === 'box' || x.phase === 'seal' ? 2 : x.items.some(i => i.state === 'need') ? 1 : -1;
+    if (!o || todo(o) < 0) {
+      const j = [2, 1].map(t => A.findIndex(x => todo(x) === t)).find(j => j >= 0);
+      return j === undefined ? { text: o ? 'items are on the belt… hang tight' : 'waiting for orders…' } : { keys: [j + 1], text: `switch to order ${A[j].id}`, order: A[j].id };
+    }
+    const p = todo(o);
+    if (g.focus !== p) return { keys: [' WE'[p]], text: `go to ${['', 'Warehouse', 'Boxing'][p]}`, panel: p };
+    if (p === 1) return { keys: [...new Set(o.items.filter(i => i.state === 'need').map(i => CONSUMER[i.name].key.toUpperCase()))], text: 'request the items' };
+    if (o.phase === 'box') { const b = BOXES.findIndex(b => b.cap >= g.load(o)); return { keys: [BOXES[b].name[0].toUpperCase()], text: `${BOXES[b].name} box`, box: b }; }
+    return { keys: ['X'], text: 'tape and ship' };
+  },
+  render(g) {
+    const o = g.cur, f = g.focus, n = this.next(g);
+    const card = (x, i) => `<div class="card ${x.id === g.sel ? 'sel' : ''} ${x.id === n.order ? 'next' : ''}"><div class="tb">[${i + 1}] Order ${x.id} ${due(x)}</div>
+      <div class="body">${x.items.map(it => chip(it)).join('')}</div>${pips(x)}</div>`;
+    const wh = o ? `<div>Order #${o.id}</div>${o.items.map(it => `<div class="row ${it.state}">${DB[it.name].icon} ${hl(it.name, CONSUMER[it.name].key)}<em>${it.state}</em></div>`).join('')}` : 'No order selected';
+    const need = o && g.load(o), right = o && BOXES.findIndex(b => b.cap >= need);
+    const bx = !o ? 'No order selected' : `<div>Order #${o.id} · load ${need}</div>
+      <div>${o.items.map(it => chip(it)).join('')}</div>
+      <div>${BOXES.map((b, j) => `<span class="boxopt ${o.box === j ? 'on' : ''} ${n.box === j && f === 2 ? 'next' : ''}">[${b.name[0].toUpperCase()}] ${b.name}<br><small>fits ${b.cap}${o.phase === 'box' && j === right ? ' ← best' : ''}</small></span>`).join('')}</div>
+      <p><b>${{ pick: 'Waiting for the conveyor…', box: 'Pick a box: S / M / L', seal: 'Press X to tape and ship' }[o.phase]}</b></p>`;
+    return `<div class="o1">${hud(g)}
+      <div class="panel comp"><div class="label">▸ COMPUTER &nbsp; [1-9 select, works anywhere]</div><div class="cards">${g.active().map(card).join('')}</div></div>
+      <div class="bottom">
+        <div class="panel wh ${f === 1 ? 'focus' : ''} ${n.panel === 1 ? 'goto' : ''}"><div class="label"><kbd>W</kbd> WAREHOUSE &nbsp; [letter = request]</div>${wh}${belt(g)}</div>
+        <div class="panel bx ${f === 2 ? 'focus' : ''} ${n.panel === 2 ? 'goto' : ''}"><div class="label"><kbd>E</kbd> BOXING &nbsp; [S/M/L box · X tape]</div>${bx}</div>
+      </div>
+      <div class="typebar"><span class="next">NEXT ▸ ${(n.keys || []).map(k => `<kbd>${k}</kbd>`).join('')} ${n.text}</span><span style="margin-left:auto">at: ${['', 'WAREHOUSE', 'BOXING'][f]}</span>${buf(g)}</div></div>`;
+  },
+  key(g, e) {
+    const k = e.key, o = g.cur;
+    if (k.length !== 1 || k === ' ') return k === ' ';
+    g.buf = k;
+    if (/[1-9]/.test(k)) { g.select(+k); return true; }
+    const sw = { w: 1, e: 2 }[k.toLowerCase()]; // no item or box key uses w/e
+    if (sw) { g.focus = sw; g.act(); return true; }
+    if (g.focus === 1) {
+      const it = o?.items.find(i => i.state === 'need' && CONSUMER[i.name].key === k.toLowerCase());
+      return it ? g.request(o, it.name) : g.err(), true;
+    }
+    const b = 'sml'.indexOf(k.toLowerCase());
+    if (b >= 0) g.box(o, b); else if (k.toLowerCase() === 'x') g.seal(o); else g.err();
+    return true;
+  },
+};
+
+const opt3 = {
+  title: '2 · One Desktop', theme: 'desk', day: 1,
+  pitch: 'Papers, Please at a packing desk. Items route themselves to the oldest order, so typing is easy. The hard part is judging each order at the head of the Packer against today\'s directives: box it, deny it, or wrap it. The rules pile up by day and change mid-shift.',
+  controls: 'Day 1: <b>first letter</b> of the item, <kbd>N</kbd> deny, <kbd>X</kbd> tape · Day 8: full words, <b>deny</b>, <b>tape</b> · Day 15: <b>exact case</b> (Gas Mask, Flare!, DENY, WRAP, TAPE) · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> boxes the oldest ready order',
+  cfg() {
+    return { ...{
+      1: { quota: 5, maxOrders: 3, smile: false, email: false },
+      8: { quota: 6, maxOrders: 4, glitch: 0.1 },
+      15: { quota: 6, maxOrders: 5, pool: Object.keys(WAR), travel: [3, 5], due: 50, glitch: 0.35 },
+    }[this.day], decorate: (o, g) => {
+      o.dest = Math.random() < 0.3 ? pick(['Ohio', 'Texas']) : pick(CITIES);
+      const tags = this.day >= 15 ? ['FRAGILE', 'GIFT'] : this.day >= 8 ? ['FRAGILE'] : [];
+      o.tag = tags.length && Math.random() < 0.4 ? pick(tags) : null;
+      // the mid-shift rule change, announced the first time an order spawns after 40s
+      if (g.t > 40 && !g.texas) { g.texas = true; g.emails.push({ text: 'EFFECTIVE IMMEDIATELY: Texas is now under embargo. Deny all Texas orders.', age: 0 }); g.toast('NEW DIRECTIVE: Texas embargo', 'bad'); }
+    } };
+  },
+  // the typed form of a command for today: one key on Day 1, a word on Day 8, exact caps on Day 15
+  word(w) { return { deny: ['n', 'deny', 'DENY'], wrap: ['w', 'wrap', 'WRAP'], tape: ['x', 'tape', 'TAPE'] }[w][[1, 8, 15].indexOf(this.day)]; },
+  banned(g, o) { return o.dest === 'Ohio' || (g.texas && o.dest === 'Texas'); },
+  rules(g) {
+    const d = this.day, w = x => `<b>${this.word(x)}</b>`;
+    return [
+      `${g.texas ? '<span class="new">NEW</span> ' : ''}No shipments to <b>Ohio${g.texas ? ' or Texas' : ''}</b>: ${w('deny')} them.`,
+      d >= 8 && '<b>FRAGILE</b> orders go in a <b>large</b> box.',
+      d >= 15 && `<b>GIFT</b> orders: ${w('wrap')} before ${w('tape')}.`,
+    ].filter(Boolean);
+  },
+  ship(g, o) {
+    if (this.banned(g, o)) g.strike(`Shipped to ${o.dest}. Embargo violation`);
+    else if (o.tag === 'FRAGILE' && o.box !== 2) g.strike('Fragile order crushed in a small box');
+    else if (o.tag === 'GIFT' && !o.wrapped) g.strike('Gift shipped unwrapped');
+    g.seal(o);
+  },
+  deny(g, o) {
+    if (!o) return g.err('Nothing on the bench to deny');
+    if (this.banned(g, o)) g.toast(`#${o.id} to ${o.dest} denied. Compliance noted.`, 'good');
+    else g.strike(`Denied a valid order to ${o.dest}`);
+    g.remove(o);
+    g.act();
+  },
+  notes: `<h3>How it plays</h3><ul><li>No selecting orders. Items route themselves, so the typing is easy. Your real job is <b>inspecting the order at the head of the Packer</b> (destination and tag) against the directives in Notepad.</li>
+    <li>Each order shows a destination and sometimes a tag. Day 1: deny embargoed cities. Day 8: FRAGILE needs a large box. Day 15: GIFT needs wrapping. Around 40s into every shift a memo adds a second embargo, so a rule you've learned stops being safe.</li>
+    <li>Every wrong call is a strike: shipping to an embargo, denying a valid order, crushing something fragile, or shipping a gift unwrapped. Three strikes and you're fired.</li>
+    <li>Pick the day below and replay. The typing unit gets harder as the story does: one key on Day 1, words on Day 8, case-sensitive war supplies on Day 15. This is the GDD's "mechanics as narrative" pillar.</li>
+    <li>Smile Checks, memos and glitches switch on after Day 1. By Day 15 the desktop is falling apart.</li></ul>
+    <div class="days"><button data-day="1">Day 1</button><button data-day="8">Day 8</button><button data-day="15">Day 15</button></div>
+    <h3>Explores</h3><ul><li>Settles <b>single key vs. full word</b> by using both, one after the other</li><li>"Views" collapse into a single desk, which helps the story land</li></ul>
+    <h3>Watch-outs</h3><ul><li>Automatic routing takes away an interesting choice (which order to save); the directives put that choice back in a different form</li><li>Each tier needs its own tutorial moment</li></ul>`,
+  render(g) {
+    const A = g.active(), d = this.day, sealQ = A.filter(o => o.phase === 'box' || o.phase === 'seal');
+    const label = n => d === 1 ? hl(n, CONSUMER[n].key) : esc(n);
+    const nextNeed = new Set();
+    const win = (title, x, y, w, h, inner) => `<div class="w" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"><div class="tb"><span>${title}</span><span>_ □ ×</span></div><div class="in">${inner}</div></div>`;
+    const tag = o => `→ ${o.dest}${o.tag ? ` <span class="tag">${o.tag}</span>` : ''}${o.wrapped ? ' 🎀' : ''}`;
+    const orders = A.map(o => `<div class="ord">#${o.id} ${tag(o)} ${due(o)} ${pips(o)}<br>${o.items.map(it => {
+      const first = it.state === 'need' && !nextNeed.has(it.name) && g.needing(it.name) === o; if (first) nextNeed.add(it.name);
+      return `<span class="chip ${it.state}" ${first ? 'style="outline:2px solid #fc0"' : ''}>${DB[it.name].icon} ${label(it.name)}</span>`; }).join('')}</div>`).join('');
+    const W = x => d === 1 ? this.word(x).toUpperCase() : this.word(x);
+    const seal = sealQ.map((o, i) => `<div class="q ${i === 0 ? 'head' : ''}">#${o.id} ${tag(o)} · load ${g.load(o)} · ${o.phase === 'box' ? '[1] small(4) [2] medium(9) [3] large(16)' : `${W('tape')}${d >= 15 && !o.wrapped ? ` / ${W('wrap')}` : ''}`}${i === 0 ? ` · or <b>${d === 1 ? 'N' : W('deny')}</b> to deny it` : ''}</div>`).join('') || '<i>Bench empty</i>';
+    const pledge = { 1: 'Have a nice day!', 8: 'I am a boxing machine.', 15: 'Our great leader can do no wrong.' }[d];
+    const inbox = `<ol class="rules">${this.rules(g).map(r => `<li>${r}</li>`).join('')}</ol>` + (g.emails.length ? `<p class="mail">✉ ${esc(g.emails[0].text)} <small>(ESC)</small></p>` : `<p><i>"${pledge}"</i></p>`);
+    return `<div class="o3">${hud(g)}
+      ${win('Orders.exe: oldest first', 14, 34, 520, 300, orders || '<i>Awaiting orders…</i>')}
+      ${win('Conveyor.exe', 550, 34, 536, 130, belt(g) + `<small>${A.flatMap(o => o.items).filter(i => i.state === 'transit').length} items in transit</small>`)}
+      ${win(`Notepad: directives_day${d}.txt${g.emails.length ? ` · ✉ ${g.emails.length}` : ''}`, 550, 176, 536, 158, inbox)}
+      ${win('Packer.exe: oldest first', 14, 346, 1072, 200, seal)}
+      ${g.stress() > 0.85 ? '<div class="bsod">A fatal exception 0E has occurred at PRIME:00C0FFEE.<br><br>* Keep typing to continue.<br>* Press CTRL+ALT+DEL to lose all unsaved loyalty.</div>' : ''}
+      <div class="taskbar"><span class="start">⊞ Start</span>C:\\PRIME&gt; ${buf(g)}<span class="clock">Day ${d} · ${fmt(g.left)}</span></div></div>`;
+  },
+  key(g, e) {
+    const k = e.key, d = this.day;
+    if (k.length !== 1) return false;
+    if (/^[1-3]$/.test(k)) { g.box(g.oldest(o => o.phase === 'box'), +k - 1); return true; }
+    const head = g.oldest(o => o.phase === 'box' || o.phase === 'seal'), s = g.oldest(o => o.phase === 'seal');
+    if (d === 1) {
+      if (k === ' ') return true;
+      g.buf = k;
+      if (k.toLowerCase() === 'n') { this.deny(g, head); return true; }
+      if (k.toLowerCase() === 'x') { s ? this.ship(g, s) : g.err('Nothing ready to tape'); return true; }
+      const name = Object.keys(CONSUMER).find(n => CONSUMER[n].key === k.toLowerCase());
+      const o = name && g.needing(name);
+      return o ? g.request(o, name) : g.err(), true;
+    }
+    if (k === ' ' && d !== 15) return true;
+    const names = [...new Set(g.active().flatMap(o => o.phase === 'pick' ? o.items.filter(i => i.state === 'need').map(i => i.name) : []))];
+    const c = names.map(n => ({ word: n, run: () => g.request(g.needing(n), n) }));
+    if (s) c.push({ word: this.word('tape'), run: () => this.ship(g, s) });
+    if (s && d >= 15 && !s.wrapped) c.push({ word: this.word('wrap'), run: () => { s.wrapped = true; g.act(); } });
+    if (head) c.push({ word: this.word('deny'), run: () => this.deny(g, head) });
+    g.typeWord(k, c, false, d === 15);
+    return true;
+  },
+};
+
+const opt4 = {
+  title: '3 · Backpack Pack', theme: 'amber', cfg: () => ({ grid: true, quota: 5, shift: 170, due: 80, maxOrders: 3, spawn: [10, 14] }),
+  pitch: 'Request items by typing their names. When they land, pick a box size, then type each item again to drop it into the box. It lands in the first spot it fits, so the order you type in is the puzzle. Wrong size or wrong order? Type remove, remove, remove… and try again.',
+  controls: '<kbd>1-9</kbd> select tote · type item names · then <b>small/medium/large</b> · Packing: type an <b>item name</b> to drop it in · <b>remove</b> takes the last piece out · empty box + a size swaps boxes · then <b>tape</b>',
+  notes: `<h3>How it plays</h3><ul><li>Typing gets the items, and typing them again packs them. Each piece auto-drops into the top-left-most spot it fits (rotating if needed), so big pieces first usually works.</li>
+    <li>Sizes are 2×2, 3×3 and 4×4. A lamp (1×3) can never fit small. Two hats fit medium only if you pack them tight. Shipping a box that's under half full costs −1★ ("excess void fill").</li>
+    <li>A wrong guess costs typing: remove, remove, remove, then a new size and every item again. That's the pressure to get it right the first time.</li></ul>
+    <h3>Explores</h3><ul><li>Your <b>RE-backpack + 3 box sizes</b> idea, playable</li><li>Full words, but fewer of them</li></ul>
+    <h3>Watch-outs</h3><ul><li>Auto-placement means you can't hand-place a tricky fit; the order you type is your only control</li><li>Needs fewer orders at once (3 here) or it gets overwhelming</li></ul>`,
+  render(g) {
+    const o = g.cur, cs = 56;
+    // the one-key variant shows each command's key; the word variant shows the word to type
+    const nm = n => this.single ? hl(n, CONSUMER[n].key) : n;
+    const cmd = (w, key) => this.single ? `<kbd>${key.toUpperCase()}</kbd> ${w}` : `<b>${w}</b>`;
+    const shape = n => { const [w, h] = DB[n].shape; return `<div class="shape" style="grid-template-columns:repeat(${w},22px)">${'<i></i>'.repeat(w * h)}</div>`; };
+    const tickets = g.active().map((x, i) => `<div class="ticket ${x.id === g.sel ? 'sel' : ''}"><b>[${i + 1}] TOTE #${x.id}</b> ${due(x)}<br>${x.items.map(it => chip(it)).join('')}<br><small>${{ pick: 'REQUESTING', box: '▶ CHOOSE BOX', pack: '▶ PACKING', seal: '▶ TAPE IT' }[x.phase]}</small></div>`).join('');
+    const gridHtml = (x, w, h, pieces = '') => `<div class="grid" style="width:${w * cs}px;height:${h * cs}px">${pieces}</div>`;
+    let center = '<p>Select a tote (1-9)</p>';
+    if (o?.phase === 'pick') center = `<p>${this.single ? 'Press the letter' : 'Type'} to request:</p><p style="font-size:24px">${o.items.map(it => `<span class="chip ${it.state}" style="font-size:22px">${DB[it.name].icon} ${nm(it.name)}</span>`).join(' ')}</p><p>${o.items.every(i => i.state !== 'need') ? '⏳ riding the conveyor…' : ''}</p>`;
+    if (o?.phase === 'box') center = `<p>Pieces to fit:</p><div class="shapes">${o.items.map(it => `<div>${shape(it.name)}<small>${DB[it.name].icon}</small></div>`).join('')}</div>
+      <div class="boxes">${BOXES.map((b, j) => `<div>${gridHtml(null, b.grid[0], b.grid[1])}${cmd(b.name, BOX_KEYS[j])} ${b.grid[0]}×${b.grid[1]}</div>`).join('')}</div><p>Pick a box size</p>`;
+    if (o?.phase === 'pack' || o?.phase === 'seal') {
+      const placed = o.items.filter(i => i.pos).map(i => `<div class="piece" style="left:${i.pos.x * cs}px;top:${i.pos.y * cs}px;width:${i.pos.w * cs}px;height:${i.pos.h * cs}px">${DB[i.name].icon}<small>${i.name}</small></div>`).join('');
+      const fill = Math.round(o.grid.cells.filter(c => c >= 0).length / o.grid.cells.length * 100);
+      const hint = o.phase === 'seal' ? cmd('tape', 'x') : this.single ? 'press an <b>item letter</b> to drop it in' : 'type an <b>item name</b> to drop it in';
+      center = `${gridHtml(o, o.grid.w, o.grid.h, placed)}<p>${BOXES[o.box].name} box · ${fill}% full · ${hint}${o.stack.length ? ` · ${cmd('remove', 'r')} takes the last one out` : ` · or ${BOXES.map((b, j) => cmd(b.name, BOX_KEYS[j])).join(' ')} to swap boxes`}</p>`;
+    }
+    const hand = o?.phase === 'pack' ? o.hand.map(i => `<div>${DB[o.items[i].name].icon} ${nm(o.items[i].name)}${shape(o.items[i].name)}</div>`).join('') : '';
+    return `<div class="o4">${hud(g)}<div class="beltrow">${belt(g)}</div>
+      <div class="col">${tickets}</div><div class="col center">${center}</div><div class="col"><b>IN HAND</b>${hand || '<p>-</p>'}</div>
+      <div class="bottom">${buf(g)}<span>${this.single ? '1-9 tote · item letters · Q/W/E box · R remove · X tape' : '1-9 tote · words · packing: item names, remove'} · ESC memo</span></div></div>`;
+  },
+  key(g, e) {
+    const k = e.key, o = g.cur;
+    if (/^[1-9]$/.test(k)) { g.select(+k); return true; }
+    if (k.length !== 1 || k === ' ') return k === ' ';
+    let c = [];
+    const item = (i, run) => ({ word: o.items[i].name, key: CONSUMER[o.items[i].name].key, run });
+    const boxes = () => BOXES.map((b, j) => ({ word: b.name, key: BOX_KEYS[j], run: () => g.box(o, j) }));
+    if (o?.phase === 'pick') c = o.items.map((it, i) => it.state === 'need' && item(i, () => g.request(o, it.name))).filter(Boolean);
+    if (o?.phase === 'box') c = boxes();
+    if (o?.grid) {
+      c = o.hand.map(i => item(i, () => g.pack(o, i)));
+      if (o.stack.length) c.push({ word: 'remove', key: 'r', run: () => g.unpack(o) });
+      else c.push(...boxes());
+      if (o.phase === 'seal') c.push({ word: 'tape', key: 'x', run: () => g.seal(o) });
+    }
+    if (!c.length) return g.err(o ? 'Waiting on the conveyor…' : 'Select a tote'), true;
+    if (this.single) { g.buf = k; const hit = c.find(x => x.key === k.toLowerCase()); hit ? hit.run() : g.err(); }
+    else g.typeWord(k, c);
+    return true;
+  },
+};
+
+// same game as Backpack, but every command is one key. Box sizes are Q/W/E because S/M/L are item keys (sock, mug, lamp)
+const opt4b = { ...opt4, single: true, title: '4 · Backpack, One Key',
+  pitch: 'Backpack Pack with no words. Press an item\'s letter to request it, Q/W/E for a small/medium/large box, the item letters again to drop pieces in, R to pull the last one out, and X to tape.',
+  controls: '<kbd>1-9</kbd> select tote · <b class="k">item letter</b> requests it · <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> small/medium/large · item letter again drops it in · <kbd>R</kbd> remove last · <kbd>X</kbd> tape',
+  notes: `<h3>How it plays</h3><ul><li>Same rules as Backpack: pieces auto-drop into the first spot they fit, so the order you press the letters in is the puzzle.</li>
+    <li>A wrong box is now R R R, then Q/W/E, then the letters again: cheap to undo, so you guess faster and retry more.</li></ul>
+    <h3>Explores</h3><ul><li>Your favourite option with the <b>single-key</b> side of the typing question, for a direct A/B</li></ul>
+    <h3>Watch-outs</h3><ul><li>Q/W/E for box sizes has to be learned (S/M/L were taken by sock, mug and lamp)</li><li>Faster, but less "typing game" and more "rhythm game"</li></ul>` };
+const OPTIONS = [opt1, opt3, opt4, opt4b];
+const stage = document.getElementById('stage');
+let cur = 0, game;
+
+function start(i) {
+  cur = i;
+  game = new Game(OPTIONS[i].cfg());
+  document.getElementById('tabs').innerHTML = OPTIONS.map((o, j) => `<button class="${j === i ? 'on' : ''}" data-i="${j}">${o.title}</button>`).join('');
+  const O = OPTIONS[i];
+  document.getElementById('notes').innerHTML = `<h2>${O.title}</h2><p>${O.pitch}</p><h3>Controls</h3><p>${O.controls}</p>${O.notes}`;
+  document.querySelectorAll('.days button').forEach(b => b.classList.toggle('on', +b.dataset.day === opt3.day));
+  draw();
+  stage.focus();
+}
+document.getElementById('tabs').onclick = e => { if (e.target.dataset.i) start(+e.target.dataset.i); };
+document.getElementById('notes').onclick = e => { if (e.target.dataset.day) { opt3.day = +e.target.dataset.day; start(OPTIONS.indexOf(opt3)); } };
+
+function draw() {
+  const O = OPTIONS[cur], g = game, s = g.stress();
+  stage.className = `stage ${O.theme} ${s > 0.6 ? 'rgb' : ''} ${g.flash > 0 ? 'flash' : ''}`;
+  stage.innerHTML = O.render(g) + overlays(g, O);
+  stage.style.filter = s > 0.05 ? `hue-rotate(${-s * 35}deg) saturate(${1 + s * 0.8}) contrast(${1 + s * 0.3})` : '';
+  stage.style.transform = s > 0.5 && Math.random() < s * 0.3 ? `translate(${rand(-4, 4)}px,${rand(-2, 2)}px) skewX(${rand(-1, 1)}deg)` : '';
+}
+
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const g = game, O = OPTIONS[cur];
+  if (['Tab', ' ', 'Backspace', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
+  if (e.key === ' ') { if (e.repeat) return; HELD.space = true; }
+  if (!g.started) { if (e.key.length === 1 || e.key === 'Enter') g.started = true; }
+  else if (g.over) { if (e.key.toLowerCase() === 'r') return start(cur); }
+  else if (g.smile) { if (e.key !== ' ') g.err(); }
+  else if (!O.key(g, e)) {
+    if (e.key === 'Escape') g.ack();
+    else if (e.key === 'Enter') { g.buf = ''; g.bufErr = false; }
+    else if (e.key === 'Backspace') g.backspace();
+  }
+  draw();
+});
+addEventListener('keyup', e => { if (e.key === ' ') HELD.space = false; });
+addEventListener('blur', () => { HELD.space = false; });
+
+start(0);
+let last = performance.now(), acc = 0;
+(function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  if (!document.hidden) game.tick(dt);
+  if ((acc += dt) > 0.05) { acc = 0; draw(); }
+  requestAnimationFrame(loop);
+})(last);
+
+</script>
+</body>
+</html>
