@@ -40,6 +40,8 @@ inline Vector3 operator*(float s, Vector3 a) { return Vector3Scale(a, s); }
 
 #include <afterhours/ah.h>
 #include <afterhours/src/developer.h>
+#include <afterhours/src/drawing_helpers.h>
+#include <afterhours/src/graphics.h>
 
 namespace afterhours {
 using vec2 = raylib::Vector2;
@@ -65,6 +67,6 @@ using raylib::Rectangle;
 
 // Owned by game.cpp
 extern bool running;
-extern raylib::RenderTexture2D mainRT;
-extern raylib::RenderTexture2D screenRT;
+extern afterhours::RenderTarget mainRT;
+extern afterhours::RenderTarget screenRT;
 extern raylib::Font uiFont;

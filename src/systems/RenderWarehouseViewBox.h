@@ -13,8 +13,8 @@ struct RenderWarehouseViewBox : WarehouseViewRenderSystem {
         afterhours::EntityHelper::get_singleton<ActiveView>();
     const ActiveView &active_view = view_entity.get<ActiveView>();
 
-    int screen_width = mainRT.texture.width;
-    int screen_height = mainRT.texture.height;
+    int screen_width = mainRT.width();
+    int screen_height = mainRT.height();
     float screen_width_f = static_cast<float>(screen_width);
     float screen_height_f = static_cast<float>(screen_height);
 
@@ -25,10 +25,9 @@ struct RenderWarehouseViewBox : WarehouseViewRenderSystem {
 
     PixelRect px{layout.warehouse.x, layout.warehouse.y, layout.warehouse.w,
                  layout.warehouse.h};
-    raylib::DrawRectangleGradientV(
-        static_cast<int>(px.x), static_cast<int>(px.y), static_cast<int>(px.w),
-        static_cast<int>(px.h), raylib::Color{152, 128, 104, 235},
-        raylib::Color{116, 94, 76, 235});
+    afterhours::draw_rectangle_gradient_v(
+        raylib::Rectangle{px.x, px.y, px.w, px.h},
+        raylib::Color{152, 128, 104, 235}, raylib::Color{116, 94, 76, 235});
 
     draw_view_box(layout.warehouse, active_view.current_view,
                   ViewState::Warehouse);

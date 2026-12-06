@@ -45,9 +45,9 @@ static void draw_view_box(float x_pct, float y_pct, float width_pct,
                                          : ui_colors::TERMINAL_GRAY;
 
   // Double border effect
-  raylib::DrawRectangleLinesEx(raylib::Rectangle{x, y, width, height}, 2.0f,
-                               border_color);
-  raylib::DrawRectangleLinesEx(
+  afterhours::draw_rectangle_lines_ex(raylib::Rectangle{x, y, width, height},
+                                      2.0f, border_color);
+  afterhours::draw_rectangle_lines_ex(
       raylib::Rectangle{x - 4, y - 4, width + 8, height + 8}, 1.0f,
       outer_border_color);
 }
@@ -78,19 +78,20 @@ inline PixelRect to_pixels(const LayoutRect &rect) {
 
 inline void draw_stripes(const PixelRect &rect, raylib::Color base,
                          raylib::Color stripe, float stripe_width, float gap) {
-  raylib::DrawRectangle(static_cast<int>(rect.x), static_cast<int>(rect.y),
-                        static_cast<int>(rect.w), static_cast<int>(rect.h),
-                        base);
+  afterhours::draw_rectangle(raylib::Rectangle{rect.x, rect.y, rect.w, rect.h},
+                             base);
   float x = rect.x - rect.h;
   while (x < rect.x + rect.w) {
     float x0 = x;
     float x1 = x + stripe_width;
-    raylib::DrawTriangle(raylib::Vector2{x0, rect.y},
-                         raylib::Vector2{x1, rect.y},
-                         raylib::Vector2{x0 + rect.h, rect.y + rect.h}, stripe);
-    raylib::DrawTriangle(raylib::Vector2{x1, rect.y},
-                         raylib::Vector2{x1 + rect.h, rect.y + rect.h},
-                         raylib::Vector2{x0 + rect.h, rect.y + rect.h}, stripe);
+    afterhours::draw_triangle(raylib::Vector2{x0, rect.y},
+                              raylib::Vector2{x1, rect.y},
+                              raylib::Vector2{x0 + rect.h, rect.y + rect.h},
+                              stripe);
+    afterhours::draw_triangle(raylib::Vector2{x1, rect.y},
+                              raylib::Vector2{x1 + rect.h, rect.y + rect.h},
+                              raylib::Vector2{x0 + rect.h, rect.y + rect.h},
+                              stripe);
     x += stripe_width + gap;
   }
 }
@@ -101,8 +102,8 @@ inline void draw_dashed_rect(const PixelRect &rect, raylib::Color color,
     float x = rect.x;
     while (x < rect.x + rect.w) {
       float end = std::min(x + dash_len, rect.x + rect.w);
-      raylib::DrawLineEx(raylib::Vector2{x, y}, raylib::Vector2{end, y}, 2.0f,
-                         color);
+      afterhours::draw_line_ex(raylib::Vector2{x, y}, raylib::Vector2{end, y},
+                               2.0f, color);
       x += dash_len + gap;
     }
   };
@@ -110,8 +111,8 @@ inline void draw_dashed_rect(const PixelRect &rect, raylib::Color color,
     float y = rect.y;
     while (y < rect.y + rect.h) {
       float end = std::min(y + dash_len, rect.y + rect.h);
-      raylib::DrawLineEx(raylib::Vector2{x, y}, raylib::Vector2{x, end}, 2.0f,
-                         color);
+      afterhours::draw_line_ex(raylib::Vector2{x, y}, raylib::Vector2{x, end},
+                               2.0f, color);
       y += dash_len + gap;
     }
   };
@@ -125,15 +126,16 @@ inline void draw_badge(const raylib::Vector2 &pos, const std::string &text,
                        int font_size, raylib::Color bg, raylib::Color fg,
                        float padding = 6.0f) {
   raylib::Vector2 size =
-      raylib::MeasureTextEx(raylib::GetFontDefault(), text.c_str(),
-                            static_cast<float>(font_size), 1.0f);
+      afterhours::measure_text(afterhours::get_default_font(), text.c_str(),
+                               static_cast<float>(font_size), 1.0f);
   float w = size.x + padding * 2.0f;
   float h = size.y + padding * 1.5f;
-  raylib::DrawRectangleRounded(raylib::Rectangle{pos.x, pos.y, w, h}, 0.4f, 6,
-                               bg);
-  raylib::DrawTextEx(raylib::GetFontDefault(), text.c_str(),
-                     raylib::Vector2{pos.x + padding, pos.y + padding * 0.5f},
-                     static_cast<float>(font_size), 1.0f, fg);
+  afterhours::draw_rectangle_rounded(raylib::Rectangle{pos.x, pos.y, w, h},
+                                     0.4f, 6, bg);
+  afterhours::draw_text_ex(
+      afterhours::get_default_font(), text.c_str(),
+      raylib::Vector2{pos.x + padding, pos.y + padding * 0.5f},
+      static_cast<float>(font_size), 1.0f, fg);
 }
 
 inline TriLayout compute_tri_layout(int screen_width, int screen_height) {
@@ -171,17 +173,17 @@ static void draw_view_box(const LayoutRect &rect, ViewState current_view,
                                          // Windows XP dark accent
                                          : ui_colors::TERMINAL_GRAY;
 
-  raylib::DrawRectangleLinesEx(
+  afterhours::draw_rectangle_lines_ex(
       raylib::Rectangle{rect.x, rect.y, rect.w, rect.h}, 2.0f, border_color);
-  raylib::DrawRectangleLinesEx(
+  afterhours::draw_rectangle_lines_ex(
       raylib::Rectangle{rect.x - 4, rect.y - 4, rect.w + 8, rect.h + 8}, 1.0f,
       outer_border_color);
 }
 
-static void draw_view_header(const char *text, float x_pct, float y_pct,
-                             ViewState current_view, ViewState this_view,
-                             int screen_width, int screen_height,
-                             raylib::Font font = raylib::GetFontDefault()) {
+static void draw_view_header(
+    const char *text, float x_pct, float y_pct, ViewState current_view,
+    ViewState this_view, int screen_width, int screen_height,
+    raylib::Font font = afterhours::get_default_font()) {
   float x = ui_constants::pct_to_pixels_x(x_pct, screen_width);
   float y = ui_constants::pct_to_pixels_y(y_pct, screen_height);
   int font_size = ui_constants::pct_to_font_size(
@@ -199,21 +201,21 @@ static void draw_view_header(const char *text, float x_pct, float y_pct,
     display_text += " ]";
 
     // Blinking cursor effect for active header
-    if (static_cast<int>(raylib::GetTime() * 2) % 2 == 0) {
+    if (static_cast<int>(afterhours::graphics::get_time() * 2) % 2 == 0) {
       display_text += "_";
     }
   } else {
     display_text += text;
   }
 
-  raylib::DrawTextEx(font, display_text.c_str(), raylib::Vector2{x, y},
-                     static_cast<float>(font_size), 1.0f, text_color);
+  afterhours::draw_text_ex(font, display_text.c_str(), raylib::Vector2{x, y},
+                           static_cast<float>(font_size), 1.0f, text_color);
 }
 
 static void
 draw_instruction_text(const char *text, float x_pct, float y_pct,
                       int screen_width, int screen_height,
-                      raylib::Font font = raylib::GetFontDefault()) {
+                      raylib::Font font = afterhours::get_default_font()) {
   float x = ui_constants::pct_to_pixels_x(x_pct, screen_width);
   float y = ui_constants::pct_to_pixels_y(y_pct, screen_height);
   int font_size = ui_constants::pct_to_font_size(
@@ -223,25 +225,25 @@ draw_instruction_text(const char *text, float x_pct, float y_pct,
       raylib::Color{70, 70, 70, 255}; // Windows XP sub text
   text_color.a = 180;                 // Slight transparency
 
-  raylib::DrawTextEx(font, text, raylib::Vector2{x, y},
-                     static_cast<float>(font_size), 1.0f, text_color);
+  afterhours::draw_text_ex(font, text, raylib::Vector2{x, y},
+                           static_cast<float>(font_size), 1.0f, text_color);
 }
 
 static void draw_keycap(const raylib::Vector2 &pos, const std::string &text,
                         int font_size, raylib::Color bg, raylib::Color fg,
-                        raylib::Font font = raylib::GetFontDefault(),
+                        raylib::Font font = afterhours::get_default_font(),
                         float padding = 6.0f) {
   raylib::Vector2 size =
-      raylib::MeasureTextEx(font, text.c_str(),
-                            static_cast<float>(font_size), 1.0f);
+      afterhours::measure_text(font, text.c_str(),
+                               static_cast<float>(font_size), 1.0f);
   float w = size.x + padding * 2.0f;
   float h = size.y + padding * 1.2f;
-  raylib::DrawRectangleRounded(
+  afterhours::draw_rectangle_rounded(
       raylib::Rectangle{pos.x, pos.y, w, h}, 0.35f, 6, bg);
-  raylib::DrawRectangleRoundedLines(
+  afterhours::draw_rectangle_rounded_lines(
       raylib::Rectangle{pos.x, pos.y, w, h}, 0.35f, 6,
       raylib::Color{0, 0, 0, 100});
-  raylib::DrawTextEx(
+  afterhours::draw_text_ex(
       font, text.c_str(),
       raylib::Vector2{pos.x + padding, pos.y + padding * 0.35f},
       static_cast<float>(font_size), 1.0f, fg);
@@ -249,8 +251,8 @@ static void draw_keycap(const raylib::Vector2 &pos, const std::string &text,
 
 static void draw_blinking_cursor(float x, float y, int font_size,
                                  raylib::Color color) {
-  if (static_cast<int>(raylib::GetTime() * 2) % 2 == 0) {
-    raylib::DrawRectangle(static_cast<int>(x), static_cast<int>(y), 10,
-                          font_size, color);
+  if (static_cast<int>(afterhours::graphics::get_time() * 2) % 2 == 0) {
+    afterhours::draw_rectangle(
+        raylib::Rectangle{x, y, 10.0f, static_cast<float>(font_size)}, color);
   }
 }

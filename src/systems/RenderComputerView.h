@@ -51,8 +51,8 @@ struct RenderComputerViewSystem : ComputerViewRenderSystem {
     LayoutData setup_layout(
         [[maybe_unused]] const ActiveView &active_view) const {
         LayoutData data;
-        data.screen_width = mainRT.texture.width;
-        data.screen_height = mainRT.texture.height;
+        data.screen_width = mainRT.width();
+        data.screen_height = mainRT.height();
         data.screen_width_f = static_cast<float>(data.screen_width);
         data.screen_height_f = static_cast<float>(data.screen_height);
 
@@ -71,8 +71,8 @@ struct RenderComputerViewSystem : ComputerViewRenderSystem {
         float header_y_pixels =
             ui_constants::pct_to_pixels_y(data.header_y, data.screen_height);
 
-        raylib::Vector2 header_text_size = raylib::MeasureTextEx(
-            raylib::GetFontDefault(), "> [COMPUTER SCREEN]",
+        raylib::Vector2 header_text_size = afterhours::measure_text(
+            afterhours::get_default_font(), "> [COMPUTER SCREEN]",
             static_cast<float>(header_font_size), 1.0f);
         float header_bottom_pixels = header_y_pixels + header_text_size.y;
 
@@ -128,8 +128,8 @@ struct RenderComputerViewSystem : ComputerViewRenderSystem {
         }
 
         if (slot_orders.empty()) {
-            raylib::DrawTextEx(
-                raylib::GetFontDefault(), "(No orders available)",
+            afterhours::draw_text_ex(
+                afterhours::get_default_font(), "(No orders available)",
                 raylib::Vector2{
                     data.content_x,
                     data.y_pixels +
@@ -205,26 +205,28 @@ struct RenderComputerViewSystem : ComputerViewRenderSystem {
                                           : raylib::Color{158, 180, 219, 255};
 
             raylib::Rectangle icon_rect{items_x, items_y, icon_size, icon_size};
-            raylib::DrawRectangleRounded(icon_rect, 0.2f, 2, icon_fill);
-            raylib::DrawRectangleRoundedLines(icon_rect, 0.2f, 2,
-                                              raylib::Color{0, 0, 0, 80});
+            afterhours::draw_rectangle_rounded(icon_rect, 0.2f, 2, icon_fill);
+            afterhours::draw_rectangle_rounded_lines(
+                icon_rect, 0.2f, 2, raylib::Color{0, 0, 0, 80});
             std::string icon_text(1, icon_char);
-            raylib::Vector2 icon_text_size = raylib::MeasureTextEx(
-                raylib::GetFontDefault(), icon_text.c_str(),
+            raylib::Vector2 icon_text_size = afterhours::measure_text(
+                afterhours::get_default_font(), icon_text.c_str(),
                 static_cast<float>(icon_font), 1.0f);
             float text_x = icon_rect.x + (icon_size - icon_text_size.x) * 0.5f;
             float text_y = icon_rect.y + (icon_size - icon_text_size.y) * 0.5f;
-            raylib::DrawTextEx(raylib::GetFontDefault(), icon_text.c_str(),
-                               raylib::Vector2{text_x, text_y},
-                               static_cast<float>(icon_font), 1.0f,
-                               raylib::WHITE);
+            afterhours::draw_text_ex(afterhours::get_default_font(),
+                                     icon_text.c_str(),
+                                     raylib::Vector2{text_x, text_y},
+                                     static_cast<float>(icon_font), 1.0f,
+                                     raylib::WHITE);
 
             std::string item_line = name;
-            raylib::DrawTextEx(raylib::GetFontDefault(), item_line.c_str(),
-                               raylib::Vector2{items_x + icon_size + 8.0f,
-                                               items_y + icon_size * 0.1f},
-                               static_cast<float>(data.body_font_size), 1.0f,
-                               raylib::Color{40, 50, 70, 255});
+            afterhours::draw_text_ex(afterhours::get_default_font(),
+                                     item_line.c_str(),
+                                     raylib::Vector2{items_x + icon_size + 8.0f,
+                                                     items_y + icon_size * 0.1f},
+                                     static_cast<float>(data.body_font_size),
+                                     1.0f, raylib::Color{40, 50, 70, 255});
 
             items_y += line_gap;
         }
@@ -249,7 +251,7 @@ struct RenderComputerViewSystem : ComputerViewRenderSystem {
                 std::string path = afterhours::files::get_resource_path(
                                        "images/generated", "ui_atlas.png")
                                        .string();
-                atlas.texture = raylib::LoadTexture(path.c_str());
+                atlas.texture = afterhours::load_texture(path.c_str());
                 atlas.conveyor =
                     raylib::Rectangle{640.0f, 1472.0f, 48.0f, 48.0f};
                 atlas.box = raylib::Rectangle{704.0f, 1472.0f, 48.0f, 48.0f};
@@ -377,9 +379,10 @@ struct RenderComputerViewSystem : ComputerViewRenderSystem {
             // Flash lines if the current state requires user input
             bool should_flash_line =
                 should_flash_timeline && (p1_active || p2_active);
-            raylib::DrawLineEx(raylib::Vector2{x1 + radius, timeline_y},
-                               raylib::Vector2{x2 - radius, timeline_y}, 3.0f,
-                               stage_color(line_stage, should_flash_line));
+            afterhours::draw_line_ex(
+                raylib::Vector2{x1 + radius, timeline_y},
+                raylib::Vector2{x2 - radius, timeline_y}, 3.0f,
+                stage_color(line_stage, should_flash_line));
         }
     }
 
@@ -402,9 +405,10 @@ struct RenderComputerViewSystem : ComputerViewRenderSystem {
             // Flash current stage if it requires user input
             bool should_flash =
                 (stage_index == current_stage_index) && should_flash_timeline;
-            raylib::DrawTexturePro(timeline_atlas.texture, sources[i], dst,
-                                   raylib::Vector2{0.0f, 0.0f}, 0.0f,
-                                   stage_color(stage_index, should_flash));
+            afterhours::draw_texture_pro(
+                timeline_atlas.texture, sources[i], dst,
+                raylib::Vector2{0.0f, 0.0f}, 0.0f,
+                stage_color(stage_index, should_flash));
         }
     }
 
@@ -416,13 +420,15 @@ struct RenderComputerViewSystem : ComputerViewRenderSystem {
             int pack_font = data.instruction_font_size + 4;
             raylib::Color pack_color = raylib::Color{120, 90, 10, 255};
             raylib::Vector2 pack_size =
-                raylib::MeasureTextEx(raylib::GetFontDefault(), pack_text,
-                                      static_cast<float>(pack_font), 1.0f);
+                afterhours::measure_text(afterhours::get_default_font(),
+                                         pack_text,
+                                         static_cast<float>(pack_font), 1.0f);
             raylib::Vector2 pack_pos{
                 card_rect.x + (scaled_w - pack_size.x) * 0.5f,
                 card_rect.y + card_rect.height - 26.0f - pack_size.y - 6.0f};
-            raylib::DrawTextEx(raylib::GetFontDefault(), pack_text, pack_pos,
-                               static_cast<float>(pack_font), 1.0f, pack_color);
+            afterhours::draw_text_ex(afterhours::get_default_font(), pack_text,
+                                     pack_pos, static_cast<float>(pack_font),
+                                     1.0f, pack_color);
         }
     }
 
@@ -470,31 +476,34 @@ struct RenderComputerViewSystem : ComputerViewRenderSystem {
                                        box_height};
 
             // Draw filled box
-            raylib::DrawRectangleRec(box_rect, icon_color);
+            afterhours::draw_rectangle_rec(box_rect, icon_color);
 
             // Draw box outline
-            raylib::DrawRectangleLinesEx(box_rect, 3.0f, outline_color);
+            afterhours::draw_rectangle_lines_ex(box_rect, 3.0f, outline_color);
 
             // Draw shipping label lines
-            raylib::DrawLine(static_cast<int>(box_rect.x + box_width * 0.2f),
-                             static_cast<int>(box_rect.y + box_height * 0.3f),
-                             static_cast<int>(box_rect.x + box_width * 0.8f),
-                             static_cast<int>(box_rect.y + box_height * 0.3f),
-                             outline_color);
-            raylib::DrawLine(static_cast<int>(box_rect.x + box_width * 0.2f),
-                             static_cast<int>(box_rect.y + box_height * 0.5f),
-                             static_cast<int>(box_rect.x + box_width * 0.8f),
-                             static_cast<int>(box_rect.y + box_height * 0.5f),
-                             outline_color);
-            raylib::DrawLine(static_cast<int>(box_rect.x + box_width * 0.2f),
-                             static_cast<int>(box_rect.y + box_height * 0.7f),
-                             static_cast<int>(box_rect.x + box_width * 0.8f),
-                             static_cast<int>(box_rect.y + box_height * 0.7f),
-                             outline_color);
+            afterhours::draw_line(
+                static_cast<int>(box_rect.x + box_width * 0.2f),
+                static_cast<int>(box_rect.y + box_height * 0.3f),
+                static_cast<int>(box_rect.x + box_width * 0.8f),
+                static_cast<int>(box_rect.y + box_height * 0.3f),
+                outline_color);
+            afterhours::draw_line(
+                static_cast<int>(box_rect.x + box_width * 0.2f),
+                static_cast<int>(box_rect.y + box_height * 0.5f),
+                static_cast<int>(box_rect.x + box_width * 0.8f),
+                static_cast<int>(box_rect.y + box_height * 0.5f),
+                outline_color);
+            afterhours::draw_line(
+                static_cast<int>(box_rect.x + box_width * 0.2f),
+                static_cast<int>(box_rect.y + box_height * 0.7f),
+                static_cast<int>(box_rect.x + box_width * 0.8f),
+                static_cast<int>(box_rect.y + box_height * 0.7f),
+                outline_color);
 
             // Draw "SHIPPING" text above the box
-            raylib::DrawTextEx(
-                raylib::GetFontDefault(), "SHIPPING",
+            afterhours::draw_text_ex(
+                afterhours::get_default_font(), "SHIPPING",
                 raylib::Vector2{current_x - 50.0f,
                                 center_y - icon_size - 20.0f},
                 static_cast<float>(data.instruction_font_size * 1.2f), 1.0f,
@@ -508,18 +517,16 @@ struct RenderComputerViewSystem : ComputerViewRenderSystem {
             float progress_bar_y = card_rect.y + scaled_h - 30.0f;
 
             // Background
-            raylib::DrawRectangle(static_cast<int>(progress_bar_x),
-                                  static_cast<int>(progress_bar_y),
-                                  static_cast<int>(progress_bar_width),
-                                  static_cast<int>(progress_bar_height),
-                                  raylib::Color{50, 50, 50, 150});
+            afterhours::draw_rectangle(
+                raylib::Rectangle{progress_bar_x, progress_bar_y,
+                                  progress_bar_width, progress_bar_height},
+                raylib::Color{50, 50, 50, 150});
 
             // Progress fill
-            raylib::DrawRectangle(
-                static_cast<int>(progress_bar_x),
-                static_cast<int>(progress_bar_y),
-                static_cast<int>(progress_bar_width * progress),
-                static_cast<int>(progress_bar_height),
+            afterhours::draw_rectangle(
+                raylib::Rectangle{progress_bar_x, progress_bar_y,
+                                  progress_bar_width * progress,
+                                  progress_bar_height},
                 raylib::Color{100, 200, 100, 200});
             return;
         }
@@ -533,11 +540,11 @@ struct RenderComputerViewSystem : ComputerViewRenderSystem {
 
         float total_width = 0.0f;
         for (size_t i = 0; i < stamp_words.size(); ++i) {
-            raylib::Vector2 key_size = raylib::MeasureTextEx(
-                raylib::GetFontDefault(), stamp_keys[i].c_str(),
+            raylib::Vector2 key_size = afterhours::measure_text(
+                afterhours::get_default_font(), stamp_keys[i].c_str(),
                 static_cast<float>(stamp_font), 1.0f);
-            raylib::Vector2 word_size = raylib::MeasureTextEx(
-                raylib::GetFontDefault(), stamp_words[i].c_str(),
+            raylib::Vector2 word_size = afterhours::measure_text(
+                afterhours::get_default_font(), stamp_words[i].c_str(),
                 static_cast<float>(stamp_font), 1.0f);
             float key_w = key_size.x + padding * 2.0f;
             total_width += key_w + 10.0f + word_size.x;
@@ -553,22 +560,23 @@ struct RenderComputerViewSystem : ComputerViewRenderSystem {
             raylib::Color active_color =
                 (ready_stamp >= static_cast<int>(i + 1)) ? green_stamp
                                                          : gray_hint;
-            raylib::Vector2 key_size = raylib::MeasureTextEx(
-                raylib::GetFontDefault(), stamp_keys[i].c_str(),
+            raylib::Vector2 key_size = afterhours::measure_text(
+                afterhours::get_default_font(), stamp_keys[i].c_str(),
                 static_cast<float>(stamp_font), 1.0f);
             float key_w = key_size.x + padding * 2.0f;
             draw_keycap(raylib::Vector2{cursor_x, stamp_y}, stamp_keys[i],
                         stamp_font, raylib::Color{24, 24, 24, 230},
-                        active_color, raylib::GetFontDefault(), padding);
+                        active_color, afterhours::get_default_font(), padding);
             cursor_x += key_w + 10.0f;
 
-            raylib::Vector2 word_size = raylib::MeasureTextEx(
-                raylib::GetFontDefault(), stamp_words[i].c_str(),
+            raylib::Vector2 word_size = afterhours::measure_text(
+                afterhours::get_default_font(), stamp_words[i].c_str(),
                 static_cast<float>(stamp_font), 1.0f);
-            raylib::DrawTextEx(raylib::GetFontDefault(), stamp_words[i].c_str(),
-                               raylib::Vector2{cursor_x, stamp_y},
-                               static_cast<float>(stamp_font), 1.0f,
-                               active_color);
+            afterhours::draw_text_ex(afterhours::get_default_font(),
+                                     stamp_words[i].c_str(),
+                                     raylib::Vector2{cursor_x, stamp_y},
+                                     static_cast<float>(stamp_font), 1.0f,
+                                     active_color);
             cursor_x += word_size.x + 16.0f;
         }
     }
@@ -703,33 +711,34 @@ struct RenderComputerViewSystem : ComputerViewRenderSystem {
             raylib::Rectangle shadow_rect{card_x - offset_x + shadow_offset,
                                           card_y - offset_y + shadow_offset,
                                           scaled_w, scaled_h};
-            raylib::DrawRectangleRounded(shadow_rect, 0.02f, 4, shadow);
+            afterhours::draw_rectangle_rounded(shadow_rect, 0.02f, 4, shadow);
 
             raylib::Rectangle card_rect{card_x - offset_x, card_y - offset_y,
                                         scaled_w, scaled_h};
-            raylib::DrawRectangleRounded(card_rect, 0.02f, 4, face);
+            afterhours::draw_rectangle_rounded(card_rect, 0.02f, 4, face);
 
             float title_h = 28.0f;
             raylib::Rectangle title_rect{card_rect.x, card_rect.y, scaled_w,
                                          title_h};
-            raylib::DrawRectangleGradientV(
-                static_cast<int>(title_rect.x), static_cast<int>(title_rect.y),
-                static_cast<int>(title_rect.width),
-                static_cast<int>(title_rect.height), accent_light, title_main);
-            raylib::DrawRectangle(
-                static_cast<int>(title_rect.x),
-                static_cast<int>(title_rect.y + title_rect.height - 1),
-                static_cast<int>(title_rect.width), 1, title_shadow);
+            afterhours::draw_rectangle_gradient_v(title_rect, accent_light,
+                                                  title_main);
+            afterhours::draw_rectangle(
+                raylib::Rectangle{title_rect.x,
+                                  title_rect.y + title_rect.height - 1.0f,
+                                  title_rect.width, 1.0f},
+                title_shadow);
 
-            raylib::DrawRectangleRoundedLines(card_rect, 0.02f, 4, edge_light);
-            raylib::DrawRectangleRoundedLines(
+            afterhours::draw_rectangle_rounded_lines(card_rect, 0.02f, 4,
+                                                     edge_light);
+            afterhours::draw_rectangle_rounded_lines(
                 raylib::Rectangle{card_rect.x + 1.0f, card_rect.y + 1.0f,
                                   card_rect.width - 2.0f,
                                   card_rect.height - 2.0f},
                 0.02f, 4, edge_dark);
 
             bool flash_toggle =
-                (static_cast<int>(raylib::GetTime() * 2.0f) % 2) == 0;
+                (static_cast<int>(afterhours::graphics::get_time() * 2.0f) %
+                 2) == 0;
 
             int title_font = data.body_font_size;
             std::string base_title = "Order " +
@@ -747,8 +756,8 @@ struct RenderComputerViewSystem : ComputerViewRenderSystem {
                 title = "Order " + std::to_string(order_index + 1) + " - " +
                         action_text;
             }
-            raylib::DrawTextEx(
-                raylib::GetFontDefault(), title.c_str(),
+            afterhours::draw_text_ex(
+                afterhours::get_default_font(), title.c_str(),
                 raylib::Vector2{card_rect.x + 10.0f, card_rect.y + 6.0f},
                 static_cast<float>(title_font), 1.0f, raylib::WHITE);
 

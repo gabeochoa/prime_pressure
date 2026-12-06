@@ -10,8 +10,8 @@
 struct RenderWarehouseViewInstructions : WarehouseViewRenderSystem {
   void once(float) const override {
 
-    int screen_width = mainRT.texture.width;
-    int screen_height = mainRT.texture.height;
+    int screen_width = mainRT.width();
+    int screen_height = mainRT.height();
     float screen_width_f = static_cast<float>(screen_width);
     float screen_height_f = static_cast<float>(screen_height);
 
@@ -25,7 +25,7 @@ struct RenderWarehouseViewInstructions : WarehouseViewRenderSystem {
         box_y + box_height - ui_constants::INSTRUCTION_PADDING_PCT;
     int font_size = ui_constants::pct_to_font_size(
         ui_constants::INSTRUCTION_FONT_SIZE_PCT, screen_height);
-    raylib::DrawTextEx(
+    afterhours::draw_text_ex(
         uiFont, "[Type item names to grab items]",
         raylib::Vector2{ui_constants::pct_to_pixels_x(
                             box_x + ui_constants::HEADER_PADDING_PCT,

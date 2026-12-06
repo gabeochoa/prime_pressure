@@ -60,9 +60,9 @@ struct RenderTypingBufferSystem : RenderSystem<> {
     raylib::Rectangle rect{band.x, bar_y, band.w, bar_h};
 
     raylib::Color bg = status_bg(buffer, true);
-    raylib::DrawRectangleRounded(rect, 0.06f, 8, bg);
-    raylib::DrawRectangleRoundedLines(rect, 0.06f, 8,
-                                      ui_colors::TASKBAR_ACCENT);
+    afterhours::draw_rectangle_rounded(rect, 0.06f, 8, bg);
+    afterhours::draw_rectangle_rounded_lines(rect, 0.06f, 8,
+                                             ui_colors::TASKBAR_ACCENT);
 
     float pad = ui_constants::pct_to_pixels_y(ui_constants::TASKBAR_PADDING_PCT,
                                               screen_height);
@@ -75,14 +75,14 @@ struct RenderTypingBufferSystem : RenderSystem<> {
     raylib::Color fg = status_fg(buffer);
 
     std::string status_block = "STATUS: " + status_label(buffer);
-    raylib::DrawTextEx(uiFont, status_block.c_str(), line_pos,
-                       static_cast<float>(line_font), 1.0f, fg);
+    afterhours::draw_text_ex(uiFont, status_block.c_str(), line_pos,
+                             static_cast<float>(line_font), 1.0f, fg);
 
     raylib::Vector2 hint_pos{
         rect.x + pad, line_pos.y + static_cast<float>(line_font) + pad * 0.5f};
-    raylib::DrawTextEx(uiFont, hint_text().c_str(), hint_pos,
-                       static_cast<float>(hint_font), 1.0f,
-                       ui_colors::TASKBAR_TEXT);
+    afterhours::draw_text_ex(uiFont, hint_text().c_str(), hint_pos,
+                             static_cast<float>(hint_font), 1.0f,
+                             ui_colors::TASKBAR_TEXT);
   }
 
   static void draw_hint_strip(const LayoutRect &rect,
@@ -97,14 +97,14 @@ struct RenderTypingBufferSystem : RenderSystem<> {
                           rect.w - pad * 2.0f, h};
 
     raylib::Color bg = status_bg(buffer, false);
-    raylib::DrawRectangleRounded(bar, 0.08f, 6, bg);
+    afterhours::draw_rectangle_rounded(bar, 0.08f, 6, bg);
 
     int font = ui_constants::pct_to_font_size(
         ui_constants::INSTRUCTION_FONT_SIZE_PCT, screen_height);
     std::string text = "TAB: cycle order   ENTER: clear";
-    raylib::DrawTextEx(uiFont, text.c_str(),
-                       raylib::Vector2{bar.x + pad, bar.y + pad * 0.25f},
-                       static_cast<float>(font), 1.0f, status_fg(buffer));
+    afterhours::draw_text_ex(uiFont, text.c_str(),
+                             raylib::Vector2{bar.x + pad, bar.y + pad * 0.25f},
+                             static_cast<float>(font), 1.0f, status_fg(buffer));
   }
 
   void once(float) const override {
@@ -115,8 +115,8 @@ struct RenderTypingBufferSystem : RenderSystem<> {
         afterhours::EntityHelper::get_singleton<ActiveView>();
     const ActiveView &active_view = view_entity.get<ActiveView>();
 
-    int screen_width = mainRT.texture.width;
-    int screen_height = mainRT.texture.height;
+    int screen_width = mainRT.width();
+    int screen_height = mainRT.height();
 
     TriLayout layout = compute_tri_layout(screen_width, screen_height);
 

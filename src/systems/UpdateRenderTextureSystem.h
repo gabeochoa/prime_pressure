@@ -16,10 +16,8 @@ struct UpdateRenderTextureSystem : afterhours::System<> {
             afterhours::window_manager::ProvidesCurrentResolution>();
     if (pcr && pcr->current_resolution != resolution) {
       resolution = pcr->current_resolution;
-      raylib::UnloadRenderTexture(mainRT);
-      mainRT = raylib::LoadRenderTexture(resolution.width, resolution.height);
-      raylib::UnloadRenderTexture(screenRT);
-      screenRT = raylib::LoadRenderTexture(resolution.width, resolution.height);
+      mainRT.ensure(resolution.width, resolution.height);
+      screenRT.ensure(resolution.width, resolution.height);
     }
   }
 };

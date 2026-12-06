@@ -6,7 +6,7 @@
 
 struct RenderOrders : afterhours::System<> {
   void once(float) const override {
-    raylib::DrawText("ORDERS:", 20, 50, 30, raylib::GREEN);
+    afterhours::draw_text("ORDERS:", 20.0f, 50.0f, 30.0f, raylib::GREEN);
 
     float y = 80.0f;
     for (const afterhours::Entity &entity :
@@ -29,8 +29,8 @@ struct RenderOrders : afterhours::System<> {
         }
       }
 
-      raylib::DrawText(order_text.c_str(), 20, static_cast<int>(y), 20,
-                       raylib::WHITE);
+      afterhours::draw_text(order_text.c_str(), 20.0f, y, 20.0f,
+                            raylib::WHITE);
       y += 30.0f;
     }
   }

@@ -15,13 +15,14 @@ struct RenderDebugOverlaySystem : afterhours::System<> {
         }
 
         // Semi-transparent background for debug overlay
-        raylib::DrawRectangle(10, 10, 700, 500,
-                              raylib::Fade(raylib::BLACK, 0.8f));
-        raylib::DrawRectangleLines(10, 10, 700, 500, raylib::YELLOW);
+        const raylib::Rectangle overlay_rect{10.0f, 10.0f, 700.0f, 500.0f};
+        afterhours::draw_rectangle(overlay_rect,
+                                   afterhours::fade(raylib::BLACK, 0.8f));
+        afterhours::draw_rectangle_lines(overlay_rect, raylib::YELLOW);
 
         // Title
-        raylib::DrawTextEx(uiFont, "DEBUG OVERLAY (Press F1 to toggle)",
-                           {20.0f, 20.0f}, 20.0f, 1.0f, raylib::YELLOW);
+        afterhours::draw_text_ex(uiFont, "DEBUG OVERLAY (Press F1 to toggle)",
+                                 {20.0f, 20.0f}, 20.0f, 1.0f, raylib::YELLOW);
 
         float y = 50.0f;
 
@@ -43,31 +44,31 @@ struct RenderDebugOverlaySystem : afterhours::System<> {
                 ", time=" + std::to_string(workflow.time_in_state);
 
             if (y > 470) {  // Don't draw beyond the overlay bounds
-                raylib::DrawTextEx(uiFont, "... (truncated)", {20.0f, y}, 15.0f,
-                                   1.0f, raylib::GRAY);
+                afterhours::draw_text_ex(uiFont, "... (truncated)", {20.0f, y},
+                                         15.0f, 1.0f, raylib::GRAY);
                 break;
             }
-            raylib::DrawTextEx(uiFont, workflow_info.c_str(), {20.0f, y}, 15.0f,
-                               1.0f, raylib::GREEN);
+            afterhours::draw_text_ex(uiFont, workflow_info.c_str(), {20.0f, y},
+                                     15.0f, 1.0f, raylib::GREEN);
             y += 18.0f;
         }
 
         // Add a separator
         if (y < 470) {
-            raylib::DrawTextEx(uiFont, "--- System Messages ---", {20.0f, y},
-                               15.0f, 1.0f, raylib::YELLOW);
+            afterhours::draw_text_ex(uiFont, "--- System Messages ---",
+                                     {20.0f, y}, 15.0f, 1.0f, raylib::YELLOW);
             y += 20.0f;
         }
 
         // Display debug information from systems
         for (const auto &line : debug_overlay.debug_lines) {
             if (y > 470) {  // Don't draw beyond the overlay bounds
-                raylib::DrawTextEx(uiFont, "... (truncated)", {20.0f, y}, 15.0f,
-                                   1.0f, raylib::GRAY);
+                afterhours::draw_text_ex(uiFont, "... (truncated)", {20.0f, y},
+                                         15.0f, 1.0f, raylib::GRAY);
                 break;
             }
-            raylib::DrawTextEx(uiFont, line.c_str(), {20.0f, y}, 15.0f, 1.0f,
-                               raylib::WHITE);
+            afterhours::draw_text_ex(uiFont, line.c_str(), {20.0f, y}, 15.0f,
+                                     1.0f, raylib::WHITE);
             y += 18.0f;
         }
 

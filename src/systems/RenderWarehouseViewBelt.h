@@ -9,8 +9,8 @@
 
 struct RenderWarehouseViewBelt : WarehouseViewRenderSystem {
   void once(float) const override {
-    int screen_width = mainRT.texture.width;
-    int screen_height = mainRT.texture.height;
+    int screen_width = mainRT.width();
+    int screen_height = mainRT.height();
     float screen_width_f = static_cast<float>(screen_width);
     float screen_height_f = static_cast<float>(screen_height);
 
@@ -38,10 +38,9 @@ struct RenderWarehouseViewBelt : WarehouseViewRenderSystem {
 
     draw_stripes(belt_rect, raylib::Color{18, 22, 28, 255},
                  raylib::Color{80, 180, 220, 160}, 28.0f, 18.0f);
-    raylib::DrawRectangle(static_cast<int>(belt_start_x),
-                          static_cast<int>(belt_y - belt_height / 2.0f),
-                          static_cast<int>(belt_width),
-                          static_cast<int>(belt_height),
-                          raylib::Color{12, 16, 20, 220});
+    afterhours::draw_rectangle(
+        raylib::Rectangle{belt_start_x, belt_y - belt_height / 2.0f, belt_width,
+                          belt_height},
+        raylib::Color{12, 16, 20, 220});
   }
 };

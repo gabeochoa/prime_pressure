@@ -54,19 +54,29 @@ void install_afterhours_plugins(afterhours::SystemManager &systems) {
 }
 
 bool running = true;
-raylib::RenderTexture2D mainRT;
-raylib::RenderTexture2D screenRT;
+afterhours::RenderTarget mainRT;
+afterhours::RenderTarget screenRT;
 raylib::Font uiFont;
 
+namespace {
+struct RenderTargetCleanup {
+    ~RenderTargetCleanup() {
+        mainRT.reset();
+        screenRT.reset();
+    }
+};
+}  // namespace
+
 void game() {
+    RenderTargetCleanup rt_cleanup;
     // Production variety: a fresh random_device seed every launch.
     afterhours::RandomEngine::get().set_seed(
         static_cast<std::uint32_t>(std::random_device{}()));
-    mainRT = raylib::LoadRenderTexture(Settings::get().get_screen_width(),
-                                       Settings::get().get_screen_height());
-    screenRT = raylib::LoadRenderTexture(Settings::get().get_screen_width(),
-                                         Settings::get().get_screen_height());
-    uiFont = raylib::LoadFont(
+    mainRT.ensure(Settings::get().get_screen_width(),
+                  Settings::get().get_screen_height());
+    screenRT.ensure(Settings::get().get_screen_width(),
+                    Settings::get().get_screen_height());
+    uiFont = afterhours::load_font_from_file(
         afterhours::files::get_resource_path("fonts", "Gaegu-Bold.ttf")
             .string()
             .c_str());
@@ -211,7 +221,7 @@ void game() {
         systems.register_render_system(std::make_unique<EndDrawingSystem>());
     }
 
-    while (running && !raylib::WindowShouldClose()) {
+    while (running && !afterhours::graphics::window_should_close()) {
         // ESC quits only when no order is selected. Checking selection
         // first matters: in test mode IsKeyPressed consumes the queued
         // press, so an unconditional check here would steal the ESC that
@@ -225,7 +235,7 @@ void game() {
             DebugOverlay &debug_overlay = get_singleton_as<DebugOverlay>();
             debug_overlay.enabled = !debug_overlay.enabled;
         }
-        float dt = raylib::GetFrameTime();
+        float dt = afterhours::graphics::get_frame_time();
         systems.run(dt);
 
         if (test_system_ptr && test_system_ptr->is_complete()) {
@@ -259,11 +269,12 @@ int run_test(const std::string &test_name, bool slow_mode) {
     afterhours::RandomEngine::get().set_seed("prime_pressure_test");
     running = true;
 
-    mainRT = raylib::LoadRenderTexture(Settings::get().get_screen_width(),
-                                       Settings::get().get_screen_height());
-    screenRT = raylib::LoadRenderTexture(Settings::get().get_screen_width(),
-                                         Settings::get().get_screen_height());
-    uiFont = raylib::LoadFont(
+    RenderTargetCleanup rt_cleanup;
+    mainRT.ensure(Settings::get().get_screen_width(),
+                  Settings::get().get_screen_height());
+    screenRT.ensure(Settings::get().get_screen_width(),
+                    Settings::get().get_screen_height());
+    uiFont = afterhours::load_font_from_file(
         afterhours::files::get_resource_path("fonts", "Gaegu-Bold.ttf")
             .string()
             .c_str());
@@ -407,7 +418,7 @@ int run_test(const std::string &test_name, bool slow_mode) {
     TestApp test = it->second();
     test_system_ptr->set_test(test_name, std::move(test));
 
-    while (running && !raylib::WindowShouldClose()) {
+    while (running && !afterhours::graphics::window_should_close()) {
         if (!get_singleton_as<SelectedOrder>()
                  .order_id.order_id.has_value() &&
             game_input::IsKeyPressed(raylib::KEY_ESCAPE)) {
@@ -417,7 +428,7 @@ int run_test(const std::string &test_name, bool slow_mode) {
             DebugOverlay &debug_overlay = get_singleton_as<DebugOverlay>();
             debug_overlay.enabled = !debug_overlay.enabled;
         }
-        float dt = raylib::GetFrameTime();
+        float dt = afterhours::graphics::get_frame_time();
         systems.run(dt);
 
         if (test_input::slow_test_mode) {

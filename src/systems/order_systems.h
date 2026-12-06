@@ -568,7 +568,7 @@ struct DebugOrderWorkflowSystem : afterhours::System<OrderWorkflow> {
     void for_each_with(afterhours::Entity &entity, OrderWorkflow &workflow,
                        float) override {
         static float last_log_time = 0.0f;
-        float current_time = static_cast<float>(raylib::GetTime());
+        float current_time = static_cast<float>(afterhours::graphics::get_time());
 
         // Log every 2 seconds
         if (current_time - last_log_time > 2.0f) {

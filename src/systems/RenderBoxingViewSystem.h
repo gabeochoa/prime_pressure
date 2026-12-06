@@ -99,9 +99,9 @@ static void draw_order_text(const OrderDisplayInfo &info, float box_x, float y,
     float order_y = ui_constants::pct_to_pixels_y(y, screen_height);
     raylib::Color status_color =
         ui_constants::get_theme_color(afterhours::ui::Theme::Usage::Font);
-    raylib::DrawTextEx(uiFont, info.status_text.c_str(),
-                       raylib::Vector2{order_x, order_y},
-                       static_cast<float>(font_size), 1.0f, status_color);
+    afterhours::draw_text_ex(uiFont, info.status_text.c_str(),
+                             raylib::Vector2{order_x, order_y},
+                             static_cast<float>(font_size), 1.0f, status_color);
 }
 
 static bool are_all_orders_shipped_or_empty() {
@@ -126,7 +126,7 @@ static void render_order_selection_list(float box_x, float &y,
     int instruction_font_size = ui_constants::pct_to_font_size(
         ui_constants::INSTRUCTION_FONT_SIZE_PCT, screen_height);
 
-    raylib::DrawTextEx(
+    afterhours::draw_text_ex(
         uiFont, "Select Order:",
         raylib::Vector2{
             ui_constants::pct_to_pixels_x(
@@ -149,7 +149,7 @@ static void render_order_selection_list(float box_x, float &y,
     }
 
     if (slot_orders.empty() || are_all_orders_shipped_or_empty()) {
-        raylib::DrawTextEx(
+        afterhours::draw_text_ex(
             uiFont, "No orders available",
             raylib::Vector2{
                 ui_constants::pct_to_pixels_x(
@@ -239,7 +239,7 @@ static void render_boxing_items_list(float left_x, float &y,
         if (count > 1) {
             item_text += " x" + std::to_string(count);
         }
-        raylib::DrawTextEx(
+        afterhours::draw_text_ex(
             uiFont, item_text.c_str(),
             raylib::Vector2{ui_constants::pct_to_pixels_x(left_x, screen_width),
                             ui_constants::pct_to_pixels_y(y, screen_height)},
@@ -265,7 +265,7 @@ static void render_queue_items_list(float left_x, float &y, int screen_width,
         for (const auto &[item_type, count] : item_counts) {
             std::string item_text =
                 item_type_to_string(item_type) + " x" + std::to_string(count);
-            raylib::DrawTextEx(
+            afterhours::draw_text_ex(
                 uiFont, item_text.c_str(),
                 raylib::Vector2{
                     ui_constants::pct_to_pixels_x(left_x, screen_width),
@@ -298,7 +298,7 @@ static void render_items_list(float left_x, float start_y,
         return;
     }
 
-    raylib::DrawTextEx(
+    afterhours::draw_text_ex(
         uiFont, "Items:",
         raylib::Vector2{ui_constants::pct_to_pixels_x(left_x, screen_width),
                         ui_constants::pct_to_pixels_y(y, screen_height)},
@@ -323,9 +323,9 @@ static void draw_dotted_line_horizontal(float x, float y, float length,
     float current_x = x;
     while (total_length < length) {
         float segment_length = std::min(dash_length, length - total_length);
-        raylib::DrawLine(static_cast<int>(current_x), static_cast<int>(y),
-                         static_cast<int>(current_x + segment_length),
-                         static_cast<int>(y), color);
+        afterhours::draw_line(static_cast<int>(current_x), static_cast<int>(y),
+                              static_cast<int>(current_x + segment_length),
+                              static_cast<int>(y), color);
         current_x += segment_length + gap_length;
         total_length += segment_length + gap_length;
     }
@@ -338,9 +338,10 @@ static void draw_dotted_line_vertical(float x, float y, float length,
     float current_y = y;
     while (total_length < length) {
         float segment_length = std::min(dash_length, length - total_length);
-        raylib::DrawLine(static_cast<int>(x), static_cast<int>(current_y),
-                         static_cast<int>(x),
-                         static_cast<int>(current_y + segment_length), color);
+        afterhours::draw_line(static_cast<int>(x), static_cast<int>(current_y),
+                              static_cast<int>(x),
+                              static_cast<int>(current_y + segment_length),
+                              color);
         current_y += segment_length + gap_length;
         total_length += segment_length + gap_length;
     }
@@ -379,25 +380,21 @@ static void render_box(float center_x_pct, float center_y_pct, int screen_width,
     bool is_closed = boxing_progress.state >= BoxingState::Tape;
 
     if (is_closed) {
-        raylib::DrawRectangle(static_cast<int>(box_x), static_cast<int>(box_y),
-                              static_cast<int>(box_width),
-                              static_cast<int>(box_height), box_color);
+        afterhours::draw_rectangle(
+            raylib::Rectangle{box_x, box_y, box_width, box_height}, box_color);
 
         if (boxing_progress.state == BoxingState::Ship) {
             raylib::Color tape_color = raylib::Color{250, 248, 240, 255};
             float stripe_width = box_width;
             float stripe_height = box_height * 0.08f;
             float stripe_y = box_y + box_height / 2.0f - stripe_height / 2.0f;
-            raylib::DrawRectangle(static_cast<int>(box_x),
-                                  static_cast<int>(stripe_y),
-                                  static_cast<int>(stripe_width),
-                                  static_cast<int>(stripe_height), tape_color);
+            afterhours::draw_rectangle(
+                raylib::Rectangle{box_x, stripe_y, stripe_width, stripe_height},
+                tape_color);
         }
     } else {
-        raylib::DrawRectangleLines(static_cast<int>(box_x),
-                                   static_cast<int>(box_y),
-                                   static_cast<int>(box_width),
-                                   static_cast<int>(box_height), box_color);
+        afterhours::draw_rectangle_lines(
+            raylib::Rectangle{box_x, box_y, box_width, box_height}, box_color);
     }
 
     if (!is_closed && boxing_progress.state >= BoxingState::PutItems &&
@@ -413,7 +410,7 @@ static void render_box(float center_x_pct, float center_y_pct, int screen_width,
                 if (boxing_item.is_placed) {
                     std::string item_text =
                         item_type_to_string(boxing_item.type);
-                    raylib::DrawTextEx(
+                    afterhours::draw_text_ex(
                         uiFont, item_text.c_str(),
                         raylib::Vector2{box_x + 10.0f, item_y},
                         static_cast<float>(instruction_font_size) * 0.8f, 1.0f,
@@ -461,7 +458,7 @@ static void render_boxing_progress(float box_x, float &y,
     int instruction_font_size = ui_constants::pct_to_font_size(
         ui_constants::INSTRUCTION_FONT_SIZE_PCT, screen_height);
 
-    raylib::DrawTextEx(
+    afterhours::draw_text_ex(
         uiFont, "Boxing Order:",
         raylib::Vector2{
             ui_constants::pct_to_pixels_x(
@@ -517,15 +514,15 @@ static void render_boxing_progress(float box_x, float &y,
             box_x + ui_constants::CONTENT_PADDING_PCT * 1.5f, screen_width),
         ui_constants::pct_to_pixels_y(y, screen_height)};
     float padding = 6.0f;
-    raylib::Vector2 key_size =
-        raylib::MeasureTextEx(uiFont, key_text.c_str(),
-                              static_cast<float>(instruction_font_size), 1.0f);
+    raylib::Vector2 key_size = afterhours::measure_text(
+        uiFont, key_text.c_str(), static_cast<float>(instruction_font_size),
+        1.0f);
     float key_w = key_size.x + padding * 2.0f;
 
     draw_keycap(key_pos, key_text, instruction_font_size,
                 raylib::Color{24, 24, 24, 230}, tail_color, uiFont, padding);
 
-    raylib::DrawTextEx(
+    afterhours::draw_text_ex(
         uiFont, tail_text.c_str(),
         raylib::Vector2{key_pos.x + key_w + 10.0f,
                         ui_constants::pct_to_pixels_y(y, screen_height)},
@@ -539,8 +536,8 @@ struct RenderBoxingViewSystem : BoxingViewRenderSystem {
             afterhours::EntityHelper::get_singleton<ActiveView>();
         const ActiveView &active_view = view_entity.get<ActiveView>();
 
-        int screen_width = mainRT.texture.width;
-        int screen_height = mainRT.texture.height;
+        int screen_width = mainRT.width();
+        int screen_height = mainRT.height();
         float screen_width_f = static_cast<float>(screen_width);
         float screen_height_f = static_cast<float>(screen_height);
 
@@ -551,12 +548,11 @@ struct RenderBoxingViewSystem : BoxingViewRenderSystem {
         float box_width = layout.boxing.w / screen_width_f;
         float box_height = layout.boxing.h / screen_height_f;
 
-        raylib::DrawRectangleGradientV(static_cast<int>(layout.boxing.x),
-                                       static_cast<int>(layout.boxing.y),
-                                       static_cast<int>(layout.boxing.w),
-                                       static_cast<int>(layout.boxing.h),
-                                       raylib::Color{180, 168, 150, 235},
-                                       raylib::Color{128, 116, 98, 235});
+        afterhours::draw_rectangle_gradient_v(
+            raylib::Rectangle{layout.boxing.x, layout.boxing.y, layout.boxing.w,
+                              layout.boxing.h},
+            raylib::Color{180, 168, 150, 235},
+            raylib::Color{128, 116, 98, 235});
 
         draw_view_box(layout.boxing, active_view.current_view,
                       ViewState::Boxing);
@@ -603,7 +599,7 @@ struct RenderBoxingViewSystem : BoxingViewRenderSystem {
             // During shipping, show minimal info
             int body_font_size = ui_constants::pct_to_font_size(
                 ui_constants::BODY_FONT_SIZE_PCT, screen_height);
-            raylib::DrawTextEx(
+            afterhours::draw_text_ex(
                 uiFont, "Order Shipping:",
                 raylib::Vector2{
                     ui_constants::pct_to_pixels_x(
@@ -631,7 +627,7 @@ struct RenderBoxingViewSystem : BoxingViewRenderSystem {
         if (is_shipping) {
             int instruction_font_size = ui_constants::pct_to_font_size(
                 ui_constants::INSTRUCTION_FONT_SIZE_PCT, screen_height);
-            raylib::DrawTextEx(
+            afterhours::draw_text_ex(
                 uiFont, "Shipping order...",
                 raylib::Vector2{
                     ui_constants::pct_to_pixels_x(0.5f, screen_width) - 100.0f,

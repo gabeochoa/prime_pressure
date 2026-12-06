@@ -19,8 +19,8 @@ struct RenderWarehouseViewOrderInfo : WarehouseViewRenderSystem {
     const SelectedOrder &selected_order =
         selected_order_entity.get<SelectedOrder>();
 
-    int screen_width = mainRT.texture.width;
-    int screen_height = mainRT.texture.height;
+    int screen_width = mainRT.width();
+    int screen_height = mainRT.height();
     float screen_width_f = static_cast<float>(screen_width);
     float screen_height_f = static_cast<float>(screen_height);
 
@@ -46,8 +46,8 @@ struct RenderWarehouseViewOrderInfo : WarehouseViewRenderSystem {
         ui_constants::pct_to_pixels_y(header_y, screen_height);
 
     raylib::Vector2 header_text_size =
-        raylib::MeasureTextEx(uiFont, "> [WAREHOUSE SCREEN]",
-                              static_cast<float>(header_font_size), 1.0f);
+        afterhours::measure_text(uiFont, "> [WAREHOUSE SCREEN]",
+                                 static_cast<float>(header_font_size), 1.0f);
     float header_bottom_pixels = header_y_pixels + header_text_size.y;
 
     float spacing_pixels = ui_constants::pct_to_pixels_y(
@@ -60,7 +60,7 @@ struct RenderWarehouseViewOrderInfo : WarehouseViewRenderSystem {
         ui_constants::INSTRUCTION_FONT_SIZE_PCT, screen_height);
 
     if (!selected_order.order_id.order_id.has_value()) {
-      raylib::DrawTextEx(
+      afterhours::draw_text_ex(
           uiFont, "No order selected",
           raylib::Vector2{
               ui_constants::pct_to_pixels_x(
@@ -90,7 +90,7 @@ struct RenderWarehouseViewOrderInfo : WarehouseViewRenderSystem {
           ui_constants::pct_to_pixels_x(
               box_x + ui_constants::CONTENT_PADDING_PCT, screen_width),
           content_start_y_pixels};
-      raylib::DrawTextEx(
+      afterhours::draw_text_ex(
           uiFont, order_label.c_str(), label_pos,
           static_cast<float>(body_font_size), 1.0f,
           raylib::Color{60, 70, 90, 255});

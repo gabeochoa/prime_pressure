@@ -15,8 +15,8 @@ struct RenderWarehouseViewItems : WarehouseViewRenderSystem {
         afterhours::EntityHelper::get_singleton<SelectedOrder>();
     const SelectedOrder &selected_order =
         selected_order_entity.get<SelectedOrder>();
-    int screen_width = mainRT.texture.width;
-    int screen_height = mainRT.texture.height;
+    int screen_width = mainRT.width();
+    int screen_height = mainRT.height();
     float screen_width_f = static_cast<float>(screen_width);
     float screen_height_f = static_cast<float>(screen_height);
 
@@ -124,7 +124,7 @@ struct RenderWarehouseViewItems : WarehouseViewRenderSystem {
         float req_y = belt_y - belt_height -
                       ui_constants::pct_to_pixels_y(
                           ui_constants::CONTENT_PADDING_PCT, screen_height);
-        raylib::DrawTextEx(
+        afterhours::draw_text_ex(
             uiFont, request_text.c_str(), raylib::Vector2{req_x, req_y},
             static_cast<float>(req_font), 1.0f, ui_colors::TERMINAL_AMBER);
         break;
@@ -177,15 +177,15 @@ struct RenderWarehouseViewItems : WarehouseViewRenderSystem {
                                      255}; // Windows XP active accent color
         }
 
-        raylib::DrawTextEx(
+        afterhours::draw_text_ex(
             uiFont, item_text.c_str(), raylib::Vector2{screen_x, item_y},
             static_cast<float>(body_font_size), 1.0f, item_color);
         auto badge_it = order_index.find(order_id);
         if (badge_it != order_index.end()) {
           std::string badge = "#" + std::to_string(badge_it->second);
           raylib::Vector2 text_size =
-              raylib::MeasureTextEx(uiFont, item_text.c_str(),
-                                    static_cast<float>(body_font_size), 1.0f);
+              afterhours::measure_text(uiFont, item_text.c_str(),
+                                       static_cast<float>(body_font_size), 1.0f);
           raylib::Color badge_bg = raylib::Color{10, 10, 10, 240};
           raylib::Color badge_fg = raylib::Color{255, 180, 0, 255};
           if (!is_selected) {
